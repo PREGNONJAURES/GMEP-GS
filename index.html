@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f3f6fc">
+    <title>GMEP GS — Gestion d’entreprise</title>
+    <link rel="stylesheet" href="gs.css">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem("gmep-theme");
+            if (savedTheme === "light" || savedTheme === "dark") {
+                document.documentElement.dataset.theme = savedTheme;
+            }
+        } catch {
+            document.documentElement.dataset.theme = "light";
+        }
+    </script>
+</head>
+<body>
+    <section id="welcomeScreen" class="welcome-screen" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading" hidden>
+        <div class="welcome-glow welcome-glow-one" aria-hidden="true"></div>
+        <div class="welcome-glow welcome-glow-two" aria-hidden="true"></div>
+        <div class="welcome-content">
+            <div class="brand-mark brand-mark-large" aria-hidden="true">G</div>
+            <p class="welcome-eyebrow">VOTRE GESTION, ENFIN RÉUNIE</p>
+            <h1 id="welcomeHeading">Bienvenue sur <span>GMEP GS</span></h1>
+            <p class="welcome-copy">Un espace clair pour piloter votre entreprise, vos équipes et vos activités.</p>
+            <button id="welcomeContinue" class="welcome-continue" type="button">Découvrir mon espace <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="welcome-progress" aria-hidden="true"><span></span></div>
+    </section>
+    <main>
+        <noscript>
+            <p>Activez JavaScript pour utiliser le tableau de bord.</p>
+        </noscript>
+        <header class="app-toolbar">
+            <a class="brand-lockup" href="#loginSection" aria-label="GMEP GS, accueil">
+                <span class="brand-mark" aria-hidden="true">G</span>
+                <span><strong>GMEP</strong><small>GESTION & PERFORMANCE</small></span>
+            </a>
+            <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activer le mode sombre">
+                <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Mode sombre</span>
+            </button>
+        </header>
+        <section id="loginSection" class="auth-layout" aria-labelledby="loginHeading">
+            <aside class="auth-visual">
+                <div class="auth-visual-orb auth-visual-orb-one" aria-hidden="true"></div>
+                <div class="auth-visual-orb auth-visual-orb-two" aria-hidden="true"></div>
+                <div class="auth-visual-content">
+                    <span class="auth-kicker">L’ERP qui avance avec vous</span>
+                    <h1>Votre entreprise.<br><span>Une vision claire.</span></h1>
+                    <p>Pilotez vos opérations, vos finances et vos équipes depuis un espace unique.</p>
+                    <div class="auth-feature"><span aria-hidden="true">✦</span><span>Une gestion centralisée et intuitive</span></div>
+                    <div class="auth-feature"><span aria-hidden="true">◈</span><span>Vos données protégées par conception</span></div>
+                    <div class="auth-feature"><span aria-hidden="true">↗</span><span>Les indicateurs utiles, au bon moment</span></div>
+                </div>
+                <div class="auth-visual-footer">GMEP GS <span>·</span> Gestion intelligente</div>
+            </aside>
+            <div class="auth-content">
+                <div id="authHeading" class="auth-heading">
+                    <span class="auth-kicker">VOTRE ESPACE DE TRAVAIL</span>
+                    <h2 id="loginHeading">Ravi de vous revoir</h2>
+                    <p>Connectez-vous pour retrouver votre activité.</p>
+                </div>
+                <div class="auth-card">
+            <form id="loginForm" class="auth-form">
+                <h3>Connexion</h3>
+                <p class="form-intro">Accédez à votre espace professionnel.</p>
+                <label for="email">Adresse e-mail</label>
+                <input id="email" name="email" type="email" autocomplete="username" required>
+                <label for="password">Mot de passe</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button class="primary-button" type="submit">Se connecter <span aria-hidden="true">→</span></button>
+                <p id="loginError" role="alert" hidden></p>
+            </form>
+            <form id="mfaLoginForm" class="auth-form" hidden>
+                <h2>Vérification en deux étapes</h2>
+                <label for="loginOtp">Code de l’application ou code de secours</label>
+                <input id="loginOtp" name="otp" maxlength="26" autocomplete="one-time-code" required>
+                <button class="primary-button" type="submit">Vérifier et se connecter</button>
+                <p id="mfaLoginError" role="alert" hidden></p>
+            </form>
+            <button id="passwordResetToggle" class="text-button" type="button" aria-expanded="false" aria-controls="passwordResetRequestSection">
+                Mot de passe oublié ?
+            </button>
+            <form id="passwordResetRequestSection" class="auth-form auxiliary-form" hidden>
+                <h2>Récupérer l’accès à votre compte</h2>
+                <label for="passwordResetEmail">Adresse e-mail</label>
+                <input id="passwordResetEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+                <button class="primary-button" type="submit">Envoyer le lien</button>
+                <p id="passwordResetRequestMessage" role="status" aria-live="polite"></p>
+            </form>
+            <div id="authRegisterPrompt" class="auth-register-prompt">
+                <span>Vous découvrez GMEP GS ?</span>
+                <button id="registerToggle" class="text-button" type="button" aria-expanded="false" aria-controls="registerSection">
+                    Créer mon compte
+                </button>
+            </div>
+            <section id="registerSection" class="register-panel" aria-labelledby="registerHeading" hidden>
+                <button id="backToLogin" class="text-button back-button" type="button">← Retour à la connexion</button>
+                <form id="registrationForm" class="auth-form registration-form">
+                    <span class="auth-kicker">COMMENCEZ EN QUELQUES ÉTAPES</span>
+                    <h2 id="registerHeading">Créez votre espace</h2>
+                    <p class="form-intro">Quelques informations suffisent pour configurer votre société.</p>
+                    <fieldset>
+                        <legend>Votre profil</legend>
+                        <div class="form-grid">
+                            <label for="registerFirstName">Prénom</label>
+                            <label for="registerLastName">Nom</label>
+                            <input id="registerFirstName" name="first_name" autocomplete="given-name" maxlength="150" required>
+                            <input id="registerLastName" name="last_name" autocomplete="family-name" maxlength="150" required>
+                            <label for="registerEmail">Adresse e-mail professionnelle</label>
+                            <label for="registerPhone">Téléphone</label>
+                            <input id="registerEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+                            <input id="registerPhone" name="phone" type="tel" autocomplete="tel" maxlength="40">
+                            <label for="registerJobTitle">Fonction</label>
+                            <span aria-hidden="true"></span>
+                            <input id="registerJobTitle" name="job_title" maxlength="120" list="jobTitleOptions" placeholder="Ex. Directrice générale">
+                            <datalist id="jobTitleOptions">
+                                <option value="Administrateur / Administratrice"></option>
+                                <option value="Directeur / Directrice général(e)"></option>
+                                <option value="Gérant(e)"></option>
+                                <option value="Président(e)"></option>
+                                <option value="Propriétaire / Fondateur(trice)"></option>
+                                <option value="Responsable administratif(ve)"></option>
+                                <option value="Responsable financier(ère)"></option>
+                                <option value="Comptable"></option>
+                                <option value="Responsable ressources humaines"></option>
+                                <option value="Responsable commercial(e)"></option>
+                                <option value="Responsable des achats"></option>
+                                <option value="Responsable logistique"></option>
+                                <option value="Responsable de production"></option>
+                                <option value="Responsable informatique"></option>
+                                <option value="Consultant(e)"></option>
+                                <option value="Employé(e)"></option>
+                                <option value="Autre fonction"></option>
+                            </datalist>
+                        </div>
+                        <label for="registerPassword">Mot de passe (12 caractères minimum)</label>
+                        <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+                        <label for="registerPasswordConfirm">Confirmer le mot de passe</label>
+                        <input id="registerPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Votre société</legend>
+                        <label for="organizationName">Nom de la société</label>
+                        <input id="organizationName" name="organization_name" autocomplete="organization" maxlength="180" required>
+                        <label for="organizationLegalName">Raison sociale (si différente)</label>
+                        <input id="organizationLegalName" name="organization_legal_name" maxlength="220">
+                        <div class="form-grid">
+                            <label for="organizationEmail">E-mail de la société</label>
+                            <label for="organizationPhone">Téléphone de la société</label>
+                            <input id="organizationEmail" name="organization_email" type="email" maxlength="254">
+                            <input id="organizationPhone" name="organization_phone" type="tel" maxlength="40">
+                            <label for="organizationCountryCode">Code pays ISO</label>
+                            <label for="defaultCurrency">Devise</label>
+                            <select id="organizationCountryCode" name="organization_country_code" autocomplete="country" required aria-describedby="countryCodeHelp">
+                                <option value="">Chargement des pays ISO…</option>
+                            </select>
+                            <select id="defaultCurrency" name="default_currency">
+                                <option value="XOF">XOF — Franc CFA BCEAO</option>
+                                <option value="XAF">XAF — Franc CFA BEAC</option>
+                                <option value="EUR">EUR — Euro</option>
+                                <option value="USD">USD — Dollar américain</option>
+                            </select>
+                        </div>
+                        <p id="countryCodeHelp" class="form-note">Sélectionnez un pays ; son code ISO 3166-1 alpha-2 sera enregistré avec la société.</p>
+                        <label for="organizationAddress">Adresse</label>
+                        <textarea id="organizationAddress" name="organization_address" rows="2"></textarea>
+                        <label for="organizationTaxId">Numéro d’identification fiscale</label>
+                        <input id="organizationTaxId" name="organization_tax_id" maxlength="80">
+                        <label for="organizationTaxRegime">Régime fiscal applicable</label>
+                        <input id="organizationTaxRegime" name="organization_tax_regime" maxlength="80" list="taxRegimeOptions" placeholder="Ex. Régime réel normal" required>
+                        <datalist id="taxRegimeOptions">
+                            <option value="Régime réel normal"></option>
+                            <option value="Régime réel simplifié"></option>
+                            <option value="Régime simplifié d’imposition"></option>
+                            <option value="Régime forfaitaire"></option>
+                            <option value="Régime micro-entreprise"></option>
+                            <option value="Régime de la patente / contribution des entreprises"></option>
+                            <option value="Régime agricole"></option>
+                            <option value="Régime exportateur"></option>
+                            <option value="Régime exonéré / non assujetti"></option>
+                            <option value="Association / organisme sans but lucratif"></option>
+                            <option value="Autre régime (préciser)"></option>
+                        </datalist>
+                        <p class="form-note">Ces exemples ne sont pas exhaustifs ni forcément applicables dans votre pays. Saisissez l’intitulé officiel exact figurant sur vos documents fiscaux. Les taux doivent être vérifiés selon le pays et le régime.</p>
+                        <label for="preferredLanguage">Langue de l’interface</label>
+                        <select id="preferredLanguage" name="preferred_language">
+                            <option value="fr">Français</option>
+                            <option value="en">English</option>
+                        </select>
+                    </fieldset>
+                    <button class="primary-button" type="submit">Créer mon espace sécurisé <span aria-hidden="true">→</span></button>
+                    <p id="registerError" role="alert" hidden></p>
+                </form>
+            </section>
+                </div>
+                <p class="auth-legal">En continuant, vous accédez à un environnement professionnel sécurisé.</p>
+            </div>
+        </section>
+
+        <section id="dashboardSection" aria-label="Indicateurs clés" hidden>
+            <div class="page-heading">
+                <div>
+                    <h1>Tableau de bord</h1>
+                    <p id="organizationNameDisplay"></p>
+                </div>
+                <button id="logoutButton" type="button" hidden>Déconnexion</button>
+            </div>
+            <p id="dashboardError" role="alert" hidden></p>
+            <label class="search-label" for="globalSearch">Recherche globale</label>
+            <input id="globalSearch" type="search" autocomplete="off" placeholder="Clients, produits, fournisseurs…">
+            <ul id="searchResults" aria-live="polite"></ul>
+            <div class="dashboard">
+                <article class="module"><h2>Clients</h2><p id="clientsCount">—</p></article>
+                <article class="module"><h2>Produits</h2><p id="productsCount">—</p></article>
+                <article class="module"><h2>Commandes</h2><p id="ordersCount">—</p></article>
+                <article class="module"><h2>Employés</h2><p id="employeesCount">—</p></article>
+                <article class="module"><h2>Revenus confirmés</h2><p id="revenusCount">—</p></article>
+                <article class="module"><h2>Stocks à réapprovisionner</h2><p id="lowStockCount">—</p></article>
+                <article class="module"><h2>Mes tâches actives</h2><p id="tasksCount">—</p></article>
+                <article class="module"><h2>Notifications non lues</h2><p id="notificationsCount">—</p></article>
+            </div>
+            <div class="dashboard-details">
+                <article class="module">
+                    <h2>Alertes de stock</h2>
+                    <ul id="lowStockList"></ul>
+                </article>
+                <article class="module">
+                    <h2>Mes tâches</h2>
+                    <ul id="tasksList"></ul>
+                </article>
+                <article class="module">
+                    <h2>Notifications</h2>
+                    <ul id="notificationsList"></ul>
+                </article>
+                <article class="module">
+                    <h2>Activité récente</h2>
+                    <ul id="activityList"></ul>
+                </article>
+            </div>
+            <nav class="module-navigation" aria-label="Modules de gestion">
+                <a href="#accountingSection">Comptabilité</a>
+                <a href="#payrollSection">Paie</a>
+                <a href="#taxSection">Fiscalité</a>
+                <a href="#purchasesSection">Achats</a>
+                <a href="#tendersSection">Appels d’offres</a>
+                <a href="#bankingSection">Banque</a>
+                <a href="#documentsSection">Documents</a>
+                <a href="#dataExchangeSection">Imports / exports</a>
+                <a href="#maintenanceSection">Maintenance</a>
+                <a href="#legalRulesSection">Barèmes légaux</a>
+                <a href="#productionSection">Production</a>
+                <a href="#recruitmentSection">Recrutement</a>
+                <a href="#reportingSection">Reporting</a>
+            </nav>
+            <section id="accountingSection" class="module" aria-labelledby="accountingHeading">
+                <h2 id="accountingHeading">Comptabilité</h2>
+                <p>Créez d’abord vos comptes et journaux. Les écritures brouillon doivent être équilibrées avant comptabilisation.</p>
+                <form id="accountForm">
+                    <h3>Nouveau compte</h3>
+                    <label for="accountCode">Code</label><input id="accountCode" name="code" maxlength="20" required>
+                    <label for="accountName">Intitulé</label><input id="accountName" name="name" maxlength="180" required>
+                    <label for="accountType">Type</label>
+                    <select id="accountType" name="account_type">
+                        <option value="asset">Actif</option><option value="liability">Passif</option>
+                        <option value="equity">Capitaux propres</option><option value="revenue">Produit</option>
+                        <option value="expense">Charge</option>
+                    </select>
+                    <button type="submit">Créer le compte</button>
+                </form>
+                <form id="journalForm">
+                    <h3>Nouveau journal</h3>
+                    <label for="journalCode">Code journal</label><input id="journalCode" name="code" maxlength="12" required>
+                    <label for="journalName">Intitulé</label><input id="journalName" name="name" maxlength="100" required>
+                    <button type="submit">Créer le journal</button>
+                </form>
+                <form id="accountingEntryForm">
+                    <h3>Nouvelle écriture</h3>
+                    <label for="entryJournal">Journal</label><select id="entryJournal" name="journal" required></select>
+                    <label for="entryReference">Référence</label><input id="entryReference" name="reference" maxlength="80" required>
+                    <label for="entryDescription">Description</label><input id="entryDescription" name="description" maxlength="255" required>
+                    <label for="entryDate">Date d’écriture</label><input id="entryDate" name="entry_date" type="date" required>
+                    <label for="entryLines">Lignes JSON (account, debit, credit)</label><textarea id="entryLines" name="lines" rows="5" required></textarea>
+                    <p>Exemple de structure : [{"account":1,"debit":"100.00","credit":"0.00"},{"account":2,"debit":"0.00","credit":"100.00"}]. Chaque ligne doit avoir un seul côté non nul.</p>
+                    <button type="submit">Enregistrer le brouillon</button>
+                </form>
+                <p id="accountingMessage" role="status" aria-live="polite"></p>
+                <h3>Comptes</h3><ul id="accountingAccountsList"></ul>
+                <h3>Journaux</h3><ul id="accountingJournalsList"></ul>
+                <h3>Écritures</h3><ul id="accountingEntriesList"></ul>
+            </section>
+            <section id="payrollSection" class="module" aria-labelledby="payrollHeading">
+                <h2 id="payrollHeading">Paie</h2>
+                <p>Le calcul est basé sur le barème vérifié applicable au pays et au régime de la société. Vérifiez la liste des employés et le contenu avant validation.</p>
+                <form id="payrollRunForm">
+                    <label for="payrollStart">Début de période</label><input id="payrollStart" name="period_start" type="date" required>
+                    <label for="payrollEnd">Fin de période</label><input id="payrollEnd" name="period_end" type="date" required>
+                    <label for="payrollSlips">Bulletins JSON (employee, bonuses, overtime_amount, other_deductions)</label>
+                    <textarea id="payrollSlips" name="payslips" rows="6" required></textarea>
+                    <p>Chaque employee correspond à l’ID affiché dans la liste ci-dessous. Les montants additionnels et retenues sont facultatifs, positifs ou nuls.</p>
+                    <button type="submit">Calculer la paie en brouillon</button>
+                </form>
+                <p id="payrollMessage" role="status" aria-live="polite"></p>
+                <h3>Employés actifs (référence pour les bulletins)</h3><ul id="payrollEmployeesList"></ul>
+                <h3>Cycles de paie</h3><ul id="payrollRunsList"></ul>
+            </section>
+            <section id="taxSection" class="module" aria-labelledby="taxHeading">
+                <h2 id="taxHeading">Fiscalité</h2>
+                <p>La taxe est calculée selon le barème vérifié applicable. GMEP GS ne transmet pas directement la déclaration : déposez-la sur le portail officiel, puis enregistrez sa référence de confirmation dans l’application.</p>
+                <form id="taxDeclarationForm">
+                    <label for="taxType">Code taxe (doit exister dans le barème)</label><input id="taxType" name="tax_type" maxlength="40" required>
+                    <label for="taxPeriodStart">Début de période</label><input id="taxPeriodStart" name="period_start" type="date" required>
+                    <label for="taxPeriodEnd">Fin de période</label><input id="taxPeriodEnd" name="period_end" type="date" required>
+                    <label for="taxDueDate">Échéance</label><input id="taxDueDate" name="due_date" type="date" required>
+                    <label for="taxableBase">Assiette taxable</label><input id="taxableBase" name="taxable_base" type="number" min="0" step="0.01" required>
+                    <label for="recoverableTax">Crédits / taxes récupérables</label><input id="recoverableTax" name="recoverable_tax" type="number" min="0" step="0.01" value="0">
+                    <label for="taxReference">Référence de déclaration</label><input id="taxReference" name="reference" maxlength="100">
+                    <label for="taxNotes">Notes</label><textarea id="taxNotes" name="notes" rows="3"></textarea>
+                    <button type="submit">Calculer la déclaration brouillon</button>
+                </form>
+                <p id="taxMessage" role="status" aria-live="polite"></p>
+                <h3>Déclarations fiscales</h3><ul id="taxDeclarationsList"></ul>
+            </section>
+            <section id="purchasesSection" class="module" aria-labelledby="purchasesHeading">
+                <h2 id="purchasesHeading">Achats</h2>
+                <p>Les réceptions approuvées mettent à jour le stock et créent les mouvements correspondants.</p>
+                <form id="purchaseOrderForm">
+                    <label for="purchaseSupplier">Identifiant fournisseur</label><input id="purchaseSupplier" name="supplier" type="number" min="1" required>
+                    <label for="purchaseReference">Référence</label><input id="purchaseReference" name="reference" maxlength="80" required>
+                    <label for="purchaseExpectedAt">Date prévue (facultative)</label><input id="purchaseExpectedAt" name="expected_at" type="date">
+                    <label for="purchaseLines">Lignes JSON (product, quantity, unit_cost)</label><textarea id="purchaseLines" name="lines" rows="5" required></textarea>
+                    <p>Utilisez les identifiants produit affichés ci-dessous. quantity doit être strictement positive ; unit_cost est le coût unitaire hors taxe.</p>
+                    <button type="submit">Créer le bon de commande</button>
+                </form>
+                <p id="purchaseMessage" role="status" aria-live="polite"></p>
+                <h3>Fournisseurs et produits (références)</h3>
+                <ul id="purchaseReferencesList"></ul>
+                <h3>Bons de commande</h3><ul id="purchaseOrdersList"></ul>
+            </section>
+            <section id="maintenanceSection" class="module" aria-labelledby="maintenanceHeading">
+                <h2 id="maintenanceHeading">Maintenance</h2>
+                <form id="equipmentForm">
+                    <h3>Nouvel équipement</h3>
+                    <label for="equipmentCode">Code</label><input id="equipmentCode" name="code" maxlength="50" required>
+                    <label for="equipmentName">Nom</label><input id="equipmentName" name="name" maxlength="180" required>
+                    <label for="equipmentLocation">Emplacement</label><input id="equipmentLocation" name="location" maxlength="180">
+                    <label for="equipmentAcquired">Date d’acquisition</label><input id="equipmentAcquired" name="acquired_at" type="date">
+                    <button type="submit">Enregistrer l’équipement</button>
+                </form>
+                <form id="workOrderForm">
+                    <h3>Nouvelle intervention</h3>
+                    <label for="workOrderEquipment">Équipement</label><select id="workOrderEquipment" name="equipment" required></select>
+                    <label for="workOrderType">Type</label><select id="workOrderType" name="work_type"><option value="preventive">Préventive</option><option value="corrective">Corrective</option></select>
+                    <label for="workOrderTitle">Intitulé</label><input id="workOrderTitle" name="title" maxlength="200" required>
+                    <label for="workOrderDescription">Description</label><textarea id="workOrderDescription" name="description" rows="3"></textarea>
+                    <label for="workOrderSchedule">Date prévue</label><input id="workOrderSchedule" name="scheduled_at" type="datetime-local">
+                    <button type="submit">Planifier l’intervention</button>
+                </form>
+                <p id="maintenanceMessage" role="status" aria-live="polite"></p>
+                <h3>Équipements</h3><ul id="equipmentList"></ul>
+                <h3>Interventions</h3><ul id="workOrdersList"></ul>
+            </section>
+            <section id="productionSection" class="module" aria-labelledby="productionHeading">
+                <h2 id="productionHeading">Production</h2>
+                <p>Les nomenclatures conservent leur version dès la création d’un ordre. Le démarrage consomme les matières premières ; la clôture ajoute le produit fini au stock.</p>
+                <form id="bomForm">
+                    <h3>Nouvelle nomenclature (BOM)</h3>
+                    <label for="bomCode">Code de nomenclature</label><input id="bomCode" name="code" maxlength="60" required>
+                    <label for="bomName">Nom</label><input id="bomName" name="name" maxlength="180" required>
+                    <label for="bomProduct">Produit fini (identifiant)</label><input id="bomProduct" name="product" type="number" min="1" required>
+                    <label for="bomLines">Matières JSON (component, quantity par produit fini)</label><textarea id="bomLines" name="lines" rows="5" required></textarea>
+                    <p>Utilisez les identifiants de produits listés ci-dessous. Les quantités sont exprimées en unités de stock.</p>
+                    <button type="submit">Enregistrer la nomenclature</button>
+                </form>
+                <form id="productionOrderForm">
+                    <h3>Nouvel ordre de fabrication</h3>
+                    <label for="productionBom">Nomenclature (identifiant)</label><input id="productionBom" name="bill_of_materials" type="number" min="1" required>
+                    <label for="productionReference">Référence d’ordre</label><input id="productionReference" name="reference" maxlength="80" required>
+                    <label for="productionQuantity">Quantité à produire</label><input id="productionQuantity" name="quantity" type="number" min="0.001" step="0.001" required>
+                    <button type="submit">Planifier la fabrication</button>
+                </form>
+                <p id="productionMessage" role="status" aria-live="polite"></p>
+                <h3>Produits et références</h3><ul id="productionProductsList"></ul>
+                <h3>Nomenclatures</h3><ul id="bomsList"></ul>
+                <h3>Ordres de fabrication</h3><ul id="productionOrdersList"></ul>
+            </section>
+            <section id="recruitmentSection" class="module" aria-labelledby="recruitmentHeading">
+                <h2 id="recruitmentHeading">Recrutement</h2>
+                <form id="applicationForm">
+                    <h3>Ajouter une candidature</h3>
+                    <label for="applicationPosition">Poste</label><input id="applicationPosition" name="position" maxlength="180" required>
+                    <label for="applicationFirstName">Prénom</label><input id="applicationFirstName" name="first_name" maxlength="100" required>
+                    <label for="applicationLastName">Nom</label><input id="applicationLastName" name="last_name" maxlength="100" required>
+                    <label for="applicationEmail">E-mail</label><input id="applicationEmail" name="email" type="email" maxlength="254" required>
+                    <label for="applicationPhone">Téléphone</label><input id="applicationPhone" name="phone" maxlength="40">
+                    <label for="applicationNotes">Notes d’évaluation</label><textarea id="applicationNotes" name="notes" rows="3"></textarea>
+                    <button type="submit">Enregistrer la candidature</button>
+                </form>
+                <p id="recruitmentMessage" role="status" aria-live="polite"></p>
+                <h3>Candidatures</h3><ul id="applicationsList"></ul>
+            </section>
+            <section id="tendersSection" class="module" aria-labelledby="tendersHeading">
+                <h2 id="tendersHeading">Appels d’offres fournisseurs</h2>
+                <form id="tenderForm">
+                    <label for="tenderReference">Référence</label><input id="tenderReference" name="reference" maxlength="80" required>
+                    <label for="tenderTitle">Objet</label><input id="tenderTitle" name="title" maxlength="200" required>
+                    <label for="tenderDescription">Cahier des charges</label><textarea id="tenderDescription" name="description" rows="4"></textarea>
+                    <label for="tenderClosesAt">Date limite</label><input id="tenderClosesAt" name="closes_at" type="datetime-local" required>
+                    <button type="submit">Créer l’appel d’offres</button>
+                </form>
+                <form id="tenderBidForm">
+                    <h3>Enregistrer une offre reçue</h3>
+                    <label for="tenderBidTender">Appel d’offres</label><select id="tenderBidTender" name="tender" required></select>
+                    <label for="tenderBidSupplier">Fournisseur</label><select id="tenderBidSupplier" name="supplier" required></select>
+                    <label for="tenderBidAmount">Montant</label><input id="tenderBidAmount" name="amount" type="number" min="0" step="0.01" required>
+                    <label for="tenderBidProposal">Détails de l’offre</label><textarea id="tenderBidProposal" name="proposal" rows="3"></textarea>
+                    <button type="submit">Enregistrer l’offre</button>
+                </form>
+                <p id="procurementMessage" role="status" aria-live="polite"></p>
+                <h3>Consultation, offres et attribution</h3><ul id="tendersList"></ul>
+            </section>
+            <section id="bankingSection" class="module" aria-labelledby="bankingHeading">
+                <h2 id="bankingHeading">Trésorerie et rapprochement bancaire</h2>
+                <p>Les relevés sont importés depuis votre banque au format CSV. Aucun accès bancaire ni virement automatique n’est activé.</p>
+                <form id="bankAccountForm">
+                    <h3>Nouveau compte bancaire</h3>
+                    <label for="bankAccountName">Nom du compte</label><input id="bankAccountName" name="name" maxlength="120" required>
+                    <label for="bankName">Banque</label><input id="bankName" name="bank_name" maxlength="180">
+                    <label for="bankAccountNumber">Numéro de compte (masqué après saisie)</label><input id="bankAccountNumber" name="account_number" maxlength="80">
+                    <label for="bankCurrency">Devise ISO</label><input id="bankCurrency" name="currency" pattern="[A-Za-z]{3}" maxlength="3" value="XOF" required>
+                    <label for="bankOpeningBalance">Solde initial</label><input id="bankOpeningBalance" name="opening_balance" type="number" step="0.01" value="0">
+                    <label for="bankAccountingAccount">Compte comptable associé (facultatif)</label><select id="bankAccountingAccount" name="accounting_account"><option value="">Aucun</option></select>
+                    <button type="submit">Enregistrer le compte</button>
+                </form>
+                <form id="bankStatementForm">
+                    <h3>Importer un relevé CSV (date, reference, description, debit, credit)</h3>
+                    <label for="bankStatementAccount">Compte bancaire</label><select id="bankStatementAccount" name="account" required></select>
+                    <label for="bankStatementFile">Fichier CSV UTF-8</label><input id="bankStatementFile" name="file" type="file" accept=".csv,text/csv" required>
+                    <button type="submit">Importer le relevé</button>
+                </form>
+                <p id="bankMessage" role="status" aria-live="polite"></p>
+                <h3>Comptes</h3><ul id="bankAccountsList"></ul>
+                <h3>Opérations non rapprochées</h3><ul id="bankStatementList"></ul>
+            </section>
+            <section id="documentsSection" class="module" aria-labelledby="documentsHeading">
+                <h2 id="documentsHeading">Gestion documentaire</h2>
+                <p>Fichiers PDF, PNG, JPG, CSV et XLSX de 10 Mo maximum, privés à la société. Configurez un stockage persistant et une analyse antivirus avant la production.</p>
+                <form id="documentForm">
+                    <label for="documentTitle">Titre</label><input id="documentTitle" name="title" maxlength="180" required>
+                    <label for="documentCategory">Catégorie</label><input id="documentCategory" name="category" maxlength="60">
+                    <label for="documentFile">Fichier</label><input id="documentFile" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx" required>
+                    <button type="submit">Ajouter le document</button>
+                </form>
+                <p id="documentMessage" role="status" aria-live="polite"></p>
+                <h3>Documents</h3><ul id="documentsList"></ul>
+            </section>
+            <section id="dataExchangeSection" class="module" aria-labelledby="dataExchangeHeading">
+                <h2 id="dataExchangeHeading">Imports et exports CSV</h2>
+                <p>Les imports sont validés en totalité avant écriture. Les fichiers d’import modèle sont téléchargés pour respecter exactement les colonnes attendues.</p>
+                <div class="data-export-links">
+                    <a class="button-link" href="/api/data/clients/export/">Exporter les clients</a>
+                    <a class="button-link" href="/api/data/products/export/">Exporter les produits</a>
+                    <a class="button-link" href="/api/data/clients/template/">Modèle CSV clients</a>
+                    <a class="button-link" href="/api/data/products/template/">Modèle CSV produits</a>
+                </div>
+                <form id="clientImportForm">
+                    <h3>Importer les clients (code_client, raison_sociale, telephone, email, adresse)</h3>
+                    <label for="clientImportFile">Fichier CSV UTF-8</label><input id="clientImportFile" name="file" type="file" accept=".csv,text/csv" required>
+                    <button type="submit">Importer les clients</button>
+                </form>
+                <form id="productImportForm">
+                    <h3>Importer les produits (code, designation, barcode, description, prix_achat, prix_vente, stock_minimum)</h3>
+                    <label for="productImportFile">Fichier CSV UTF-8</label><input id="productImportFile" name="file" type="file" accept=".csv,text/csv" required>
+                    <button type="submit">Importer les produits</button>
+                </form>
+                <p id="dataImportMessage" role="status" aria-live="polite"></p>
+            </section>
+            <section id="reportingSection" class="module" aria-labelledby="reportingHeading">
+                <h2 id="reportingHeading">Reporting & indicateurs</h2>
+                <p>Les rapports sont limités à la société active. Les montants sont des indicateurs de gestion, pas des états financiers certifiés.</p>
+                <form id="reportingForm">
+                    <label for="reportStart">Du (facultatif)</label><input id="reportStart" name="start_date" type="date">
+                    <label for="reportEnd">Au (facultatif)</label><input id="reportEnd" name="end_date" type="date">
+                    <button type="submit">Actualiser les indicateurs</button>
+                    <a id="reportCsvLink" class="button-link" href="/api/reporting/summary/?export=csv">Télécharger le rapport CSV</a>
+                    <a id="reportTrendsCsvLink" class="button-link" href="/api/reporting/trends/?export=csv">Télécharger les tendances CSV</a>
+                </form>
+                <p id="reportingMessage" role="status" aria-live="polite"></p>
+                <div id="reportingMetrics" class="dashboard" aria-live="polite"></div>
+                <h3>Évolution mensuelle</h3>
+                <div id="reportingTrendChart" class="trend-chart" role="list" aria-label="Comparaison mensuelle"></div>
+                <h3>Projection des six prochains mois</h3>
+                <div id="reportingForecast" class="table-wrap" aria-live="polite"></div>
+                <div class="table-wrap">
+                    <table>
+                        <caption>Revenus confirmés, achats approuvés et masse salariale brute validée</caption>
+                        <thead><tr><th scope="col">Mois</th><th scope="col">Revenus</th><th scope="col">Achats</th><th scope="col">Masse salariale</th><th scope="col">Devise</th></tr></thead>
+                        <tbody id="reportingTrends"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="module assistant" aria-labelledby="assistantHeading">
+                <h2 id="assistantHeading">Assistant GMEP</h2>
+                <p>Les réponses utilisent uniquement les indicateurs internes de votre société.</p>
+                <form id="assistantForm">
+                    <label for="assistantMessage">Votre question</label>
+                    <input id="assistantMessage" name="message" maxlength="2000" required>
+                    <button type="submit">Demander</button>
+                </form>
+                <p id="assistantResponse" role="status" aria-live="polite"></p>
+            </section>
+            <section id="legalRulesSection" class="module" aria-labelledby="legalRulesHeading">
+                <h2 id="legalRulesHeading">Barèmes légaux de paie et fiscalité</h2>
+                <p>Les règles doivent provenir d’une source officielle locale. Leur vérification engage l’administrateur ou le directeur ; aucun taux légal n’est fourni par défaut.</p>
+                <form id="legalRulesForm">
+                    <label for="ruleCountry">Code pays ISO</label>
+                    <input id="ruleCountry" name="country_code" pattern="[A-Za-z]{2}" maxlength="2" required>
+                    <label for="ruleRegime">Régime fiscal</label>
+                    <input id="ruleRegime" name="tax_regime" maxlength="80" required>
+                    <label for="ruleStart">Valide à partir du</label>
+                    <input id="ruleStart" name="effective_from" type="date" required>
+                    <label for="ruleEnd">Valide jusqu’au (facultatif)</label>
+                    <input id="ruleEnd" name="effective_to" type="date">
+                    <label for="payrollRules">Règles de paie (JSON)</label>
+                    <textarea id="payrollRules" name="payroll_rules" rows="8" required aria-describedby="payrollRulesHelp"></textarea>
+                    <p id="payrollRulesHelp">Clés requises : employee_contributions, employer_contributions, income_tax_brackets et tax_free_allowance. Les taux sont des fractions de 0 à 1.</p>
+                    <label for="taxRules">Règles fiscales (JSON)</label>
+                    <textarea id="taxRules" name="tax_rules" rows="5" required aria-describedby="taxRulesHelp"></textarea>
+                    <p id="taxRulesHelp">Objet indexé par code de taxe ; chaque entrée doit définir method="percentage" et un taux validé localement.</p>
+                    <label for="ruleSource">Source officielle / référence</label>
+                    <input id="ruleSource" name="source_label" maxlength="180" required>
+                    <label for="ruleSourceUrl">URL de la source (facultative)</label>
+                    <input id="ruleSourceUrl" name="source_url" type="url" maxlength="500">
+                    <button type="submit">Enregistrer comme brouillon</button>
+                    <p id="legalRulesMessage" role="status" aria-live="polite"></p>
+                </form>
+                <h3>Versions configurées</h3>
+                <ul id="legalRulesList" aria-live="polite"></ul>
+            </section>
+            <section class="module" aria-labelledby="securityHeading">
+                <h2 id="securityHeading">Sécurité du compte</h2>
+                <p id="mfaStatus" role="status">Chargement de la sécurité…</p>
+                <button id="mfaSetupButton" type="button" hidden>Configurer une application d’authentification</button>
+                <div id="mfaSetupInstructions" hidden>
+                    <p>Ajoutez cette clé manuellement dans votre application (Google Authenticator, Microsoft Authenticator ou compatible), puis validez un code.</p>
+                    <code id="mfaSecret"></code>
+                    <form id="mfaConfirmForm">
+                        <label for="mfaConfirmOtp">Code à 6 chiffres</label>
+                        <input id="mfaConfirmOtp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                        <button type="submit">Activer la double authentification</button>
+                    </form>
+                </div>
+                <pre id="mfaRecoveryCodes" hidden></pre>
+                <form id="mfaDisableForm" hidden>
+                    <label for="mfaDisablePassword">Mot de passe actuel</label>
+                    <input id="mfaDisablePassword" name="password" type="password" autocomplete="current-password" required>
+                    <label for="mfaDisableOtp">Code de l’application ou code de secours</label>
+                    <input id="mfaDisableOtp" name="otp" maxlength="26" autocomplete="one-time-code" required>
+                    <button type="submit">Désactiver la double authentification</button>
+                </form>
+                <p id="mfaSettingsMessage" role="status" aria-live="polite"></p>
+            </section>
+        </section>
+    </main>
+    <script src="api.js" defer></script>
+    <script src="ui.js" defer></script>
+    <script src="login.js" defer></script>
+    <script src="api/dashboard/dashboard.js" defer></script>
+    <script src="api/dashboard/legal-rules.js" defer></script>
+    <script src="api/dashboard/modules.js" defer></script>
+</body>
+</html>

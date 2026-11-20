@@ -1,0 +1,75 @@
+function setTheme(theme) {
+    const selectedTheme = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = selectedTheme;
+    const toggle = document.getElementById("themeToggle");
+    const label = toggle?.querySelector(".theme-label");
+    const icon = toggle?.querySelector(".theme-icon");
+    const nextTheme = selectedTheme === "dark" ? "light" : "dark";
+    const nextLabel = nextTheme === "dark" ? "Activer le mode sombre" : "Activer le mode clair";
+    if (toggle) toggle.setAttribute("aria-label", nextLabel);
+    if (label) label.textContent = nextTheme === "dark" ? "Mode sombre" : "Mode clair";
+    if (icon) icon.textContent = nextTheme === "dark" ? "☾" : "☀";
+    document.querySelector("meta[name='theme-color']")?.setAttribute(
+        "content",
+        selectedTheme === "dark" ? "#0b1020" : "#f3f6fc"
+    );
+    try {
+        localStorage.setItem("gmep-theme", selectedTheme);
+    } catch {
+        // The current selection still applies when storage is unavailable.
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const root = document.documentElement;
+    const currentTheme = root.dataset.theme === "dark" ? "dark" : "light";
+    setTheme(currentTheme);
+
+    document.getElementById("themeToggle")?.addEventListener("click", () => {
+        setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+
+    const dashboard = document.getElementById("dashboardSection");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (dashboard && !reduceMotion && "IntersectionObserver" in window) {
+        const modules = dashboard.querySelectorAll(".module");
+        const observer = new IntersectionObserver((entries, currentObserver) => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                entry.target.classList.add("is-visible");
+                currentObserver.unobserve(entry.target);
+            }
+        }, { threshold: 0.12 });
+        dashboard.classList.add("dashboard-motion");
+        modules.forEach((module) => observer.observe(module));
+    }
+
+    const welcome = document.getElementById("welcomeScreen");
+    const continueButton = document.getElementById("welcomeContinue");
+    if (!welcome) return;
+    welcome.hidden = false;
+    const main = document.querySelector("main");
+    if (main) main.inert = true;
+    let dismissed = false;
+    const handleWelcomeKey = (event) => {
+        if (event.key === "Escape") dismissWelcome();
+    };
+    const dismissWelcome = () => {
+        if (dismissed) return;
+        dismissed = true;
+        document.removeEventListener("keydown", handleWelcomeKey);
+        welcome.classList.add("welcome-screen-leaving");
+        const transitionDuration = reduceMotion ? 0 : 500;
+        window.setTimeout(() => {
+            welcome.hidden = true;
+            welcome.classList.remove("welcome-screen-leaving");
+            if (main) main.inert = false;
+            document.getElementById("themeToggle")?.focus({ preventScroll: true });
+        }, transitionDuration);
+    };
+    continueButton?.addEventListener("click", dismissWelcome, { once: true });
+    continueButton?.focus({ preventScroll: true });
+    document.addEventListener("keydown", handleWelcomeKey);
+    const welcomeDuration = reduceMotion ? 0 : 1600;
+    window.setTimeout(dismissWelcome, welcomeDuration);
+});
