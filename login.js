@@ -115,9 +115,11 @@ async function logout() {
     } finally {
     document.getElementById("loginSection")?.setAttribute("hidden", "");
     document.getElementById("homeSection")?.removeAttribute("hidden");
-    document.querySelector(".toolbar-login")?.removeAttribute("hidden");
+    document.getElementById("toolbarLogin")?.removeAttribute("hidden");
+    document.body.classList.remove("login-page-active");
     const brandLink = document.querySelector(".app-toolbar .brand-lockup");
     if (brandLink) brandLink.href = "#homeSection";
+    window.history.replaceState({ page: "home" }, "", "#homeSection");
     document.getElementById("dashboardSection")?.setAttribute("hidden", "");
     document.getElementById("logoutButton")?.setAttribute("hidden", "");
     document.getElementById("toolbarSearch")?.setAttribute("hidden", "");
@@ -622,9 +624,11 @@ document.addEventListener("DOMContentLoaded", () => {
 function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollmentCode = "") {
     document.getElementById("loginSection")?.setAttribute("hidden", "");
     document.getElementById("homeSection")?.setAttribute("hidden", "");
-    document.querySelector(".toolbar-login")?.setAttribute("hidden", "");
+    document.getElementById("toolbarLogin")?.setAttribute("hidden", "");
+    document.body.classList.remove("login-page-active");
     const brandLink = document.querySelector(".app-toolbar .brand-lockup");
     if (brandLink) brandLink.href = "#dashboardSection";
+    window.history.replaceState({ page: "dashboard" }, "", "#dashboardSection");
     document.getElementById("registerSection")?.setAttribute("hidden", "");
     document.getElementById("registerToggle")?.setAttribute("hidden", "");
     document.getElementById("dashboardSection")?.removeAttribute("hidden");

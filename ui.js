@@ -22,6 +22,7 @@ function setTheme(theme) {
 
 document.addEventListener("DOMContentLoaded", () => {
     const root = document.documentElement;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const currentTheme = root.dataset.theme === "dark" ? "dark" : "light";
     setTheme(currentTheme);
 
@@ -75,22 +76,62 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!event.target.closest(".toolbar-menu")) closeModuleMenu();
     });
 
+    const showLoginPage = (updateHistory = false) => {
+        const home = document.getElementById("homeSection");
+        const login = document.getElementById("loginSection");
+        if (!home || !login) return;
+        home.hidden = true;
+        login.hidden = false;
+        document.body.classList.add("login-page-active");
+        document.getElementById("toolbarLogin")?.setAttribute("hidden", "");
+        const brand = document.querySelector(".app-toolbar .brand-lockup");
+        if (brand) brand.href = "#homeSection";
+        if (updateHistory && window.location.hash !== "#loginSection") {
+            window.history.pushState({ page: "login" }, "", "#loginSection");
+        }
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+        window.setTimeout(() => {
+            document.getElementById("email")?.focus({ preventScroll: true });
+        }, reduceMotion ? 0 : 180);
+    };
+    const showHomePage = (updateHistory = false) => {
+        const home = document.getElementById("homeSection");
+        const login = document.getElementById("loginSection");
+        if (!home || !login) return;
+        login.hidden = true;
+        home.hidden = false;
+        document.body.classList.remove("login-page-active");
+        document.getElementById("toolbarLogin")?.removeAttribute("hidden");
+        const brand = document.querySelector(".app-toolbar .brand-lockup");
+        if (brand) brand.href = "#homeSection";
+        if (updateHistory && window.location.hash !== "#homeSection") {
+            window.history.pushState({ page: "home" }, "", "#homeSection");
+        }
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    };
+
     document.querySelectorAll('a[href="#loginSection"]').forEach((link) => {
         link.addEventListener("click", (event) => {
-            const loginSection = document.getElementById("loginSection");
-            if (!loginSection) return;
             event.preventDefault();
-            loginSection.hidden = false;
-            loginSection.scrollIntoView({
-                behavior: reduceMotion ? "auto" : "smooth",
-                block: "start",
-            });
-            document.getElementById("email")?.focus({ preventScroll: true });
+            showLoginPage(true);
         });
     });
+    document.querySelectorAll('a[href="#homeSection"]').forEach((link) => {
+        link.addEventListener("click", (event) => {
+            if (!document.body.classList.contains("login-page-active")) return;
+            event.preventDefault();
+            showHomePage(true);
+        });
+    });
+    const syncPageWithLocation = () => {
+        if (window.location.hash === "#loginSection") showLoginPage();
+        else if (document.body.classList.contains("login-page-active")) showHomePage();
+    };
+    window.addEventListener("popstate", syncPageWithLocation);
+    window.addEventListener("hashchange", syncPageWithLocation);
+    if (window.location.hash === "#loginSection") showLoginPage();
 
     const dashboard = document.getElementById("dashboardSection");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (dashboard && !reduceMotion && "IntersectionObserver" in window) {
         const modules = dashboard.querySelectorAll(".module");
         const observer = new IntersectionObserver((entries, currentObserver) => {

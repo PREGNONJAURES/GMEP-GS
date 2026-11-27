@@ -130,7 +130,7 @@ async function initializeCore() {
         }
         const particleGeometry = new THREE.BufferGeometry();
         particleGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
-        scene.add(new THREE.Points(
+        const particles = new THREE.Points(
             particleGeometry,
             new THREE.PointsMaterial({
                 color: 0x5bcfff,
@@ -139,7 +139,8 @@ async function initializeCore() {
                 opacity: 0.72,
                 sizeAttenuation: true,
             })
-        ));
+        );
+        scene.add(particles);
 
         const resize = () => {
             const bounds = stage.getBoundingClientRect();
@@ -147,6 +148,9 @@ async function initializeCore() {
             camera.aspect = bounds.width / bounds.height;
             camera.updateProjectionMatrix();
             renderer.setSize(bounds.width, bounds.height, false);
+            core.position.x = bounds.width < 760 ? 0 : 2.1;
+            core.position.y = bounds.width < 760 ? -1.35 : 0;
+            particles.position.x = bounds.width < 760 ? 0 : 2.1;
         };
         const resizeObserver = new ResizeObserver(resize);
         resizeObserver.observe(stage);

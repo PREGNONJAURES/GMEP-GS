@@ -41,7 +41,7 @@
                 <span class="brand-mark" aria-hidden="true">G</span>
                 <span><strong>GMEP GS</strong><small>GESTION & PERFORMANCE</small></span>
             </a>
-            <a class="toolbar-login" href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a>
+            <a id="toolbarLogin" class="toolbar-login" href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a>
             <div class="toolbar-controls">
                 <div id="toolbarSearch" class="toolbar-search" hidden>
                     <label class="visually-hidden" for="globalSearch">Recherche globale</label>
@@ -81,18 +81,18 @@
         </header>
         <section id="homeSection" class="home-page" aria-labelledby="homeHeading">
             <div class="home-hero">
-                <div class="hero-copy">
-                    <span class="hero-eyebrow"><i></i> L’ERP nouvelle génération · conçu pour l’Afrique</span>
-                    <h1 id="homeHeading">GMEP GS <span>ERP</span></h1>
-                    <p class="hero-subtitle">L'avenir de la gestion d'entreprise en Afrique</p>
-                    <p class="hero-description">Une plateforme ERP intelligente permettant de gérer les finances, les ressources humaines, les stocks, la production, la maintenance et l'ensemble des opérations d'une entreprise depuis une interface unique.</p>
-                    <div class="hero-actions">
-                        <a class="hero-button hero-button-primary" href="#homeModules">Découvrir les modules <span aria-hidden="true">↓</span></a>
-                        <a class="hero-button hero-button-secondary" href="#loginSection">Demander une démonstration <span aria-hidden="true">↗</span></a>
+                <div class="core-stage">
+                    <div class="hero-copy">
+                        <span class="hero-eyebrow"><i></i> L’ERP nouvelle génération · conçu pour l’Afrique</span>
+                        <h1 id="homeHeading">GMEP GS</h1>
+                        <p class="hero-subtitle">L'avenir de la gestion d'entreprise en Afrique</p>
+                        <p class="hero-description">Une plateforme intelligente pour piloter les finances, les ressources humaines, les stocks, la production et toute votre activité depuis un espace unique.</p>
+                        <div class="hero-actions">
+                            <a class="hero-button hero-button-primary" href="#homeModules">Découvrir les modules <span aria-hidden="true">↓</span></a>
+                            <a class="hero-button hero-button-secondary" href="#loginSection">Demander une démonstration <span aria-hidden="true">↗</span></a>
+                        </div>
+                        <div class="hero-proof"><span class="proof-avatars" aria-hidden="true"><i>G</i><i>+</i><i>∞</i></span><span>Un seul espace. Toute votre entreprise.</span></div>
                     </div>
-                    <div class="hero-proof"><span class="proof-avatars" aria-hidden="true"><i>G</i><i>+</i><i>∞</i></span><span>Un seul espace. Toute votre entreprise.</span></div>
-                </div>
-                <div class="core-stage" aria-label="GMEP GS Core, noyau central des modules ERP">
                     <div class="core-orbit core-orbit-one" aria-hidden="true"></div>
                     <div class="core-orbit core-orbit-two" aria-hidden="true"></div>
                     <div class="core-orbit core-orbit-three" aria-hidden="true"></div>
@@ -169,9 +169,10 @@
                 <div class="solution-tags"><span>FINANCES</span><i></i><span>RESSOURCES HUMAINES</span><i></i><span>OPÉRATIONS</span><i></i><span>ANALYSE</span></div>
                 <a class="hero-button hero-button-primary" href="#loginSection">Entrer dans votre espace <span aria-hidden="true">→</span></a>
             </section>
-            <footer class="home-footer"><a class="brand-lockup" href="#homeSection"><span class="brand-mark" aria-hidden="true">G</span><span><strong>GMEP GS</strong><small>GESTION & PERFORMANCE</small></span></a><span>Une nouvelle perspective sur la gestion.</span><a href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a></footer>
+            <footer class="home-footer"><a class="brand-lockup" href="#homeSection"><span class="brand-mark" aria-hidden="true">G</span><span><strong>GMEP GS</strong><small>GESTION & PERFORMANCE</small></span></a><span>Une nouvelle perspective sur la gestion.</span><a class="home-footer-login" href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a></footer>
         </section>
-        <section id="loginSection" class="auth-layout" aria-labelledby="loginHeading" hidden>
+        <section id="loginSection" class="auth-layout login-page" aria-labelledby="loginHeading" hidden>
+            <a class="login-home-link" href="#homeSection"><span aria-hidden="true">←</span> Retour à l’accueil GMEP GS</a>
             <aside class="auth-visual">
                 <div class="auth-visual-orb auth-visual-orb-one" aria-hidden="true"></div>
                 <div class="auth-visual-orb auth-visual-orb-two" aria-hidden="true"></div>
