@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth.base_user import BaseUserManager
+from django.contrib.auth.password_validation import validate_password
 from django.db.models import Q, Sum
 from django.utils import timezone
 from decimal import Decimal
@@ -49,13 +50,19 @@ from .country_codes import ISO_3166_1_ALPHA_2
 from .legal_rules import calculate_payroll, calculate_tax, validate_payroll_rules, validate_tax_rules
 
 User = get_user_model()
+SERVICE_DOMAIN_ROLES = {
+    "accounting": OrganizationMembership.Role.ACCOUNTANT,
+    "human_resources": OrganizationMembership.Role.HR,
+    "sales": OrganizationMembership.Role.SALES,
+    "operations": OrganizationMembership.Role.STOREKEEPER,
+}
 
 
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
         fields = (
-            "id", "name", "legal_name", "email", "phone", "address",
+            "id", "name", "sector", "legal_name", "email", "phone", "address",
             "tax_id", "country_code", "tax_regime", "default_currency",
             "default_language", "created_at",
         )
@@ -440,6 +447,7 @@ class TaxDeclarationSerializer(serializers.ModelSerializer):
 class MembershipSerializer(serializers.ModelSerializer):
     organization_id = serializers.IntegerField(read_only=True)
     organization_name = serializers.CharField(source="organization.name", read_only=True)
+    sector = serializers.CharField(source="organization.sector", read_only=True)
     country_code = serializers.CharField(source="organization.country_code", read_only=True)
     tax_regime = serializers.CharField(source="organization.tax_regime", read_only=True)
     email = serializers.EmailField(source="user.email", read_only=True)
@@ -449,7 +457,7 @@ class MembershipSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrganizationMembership
         fields = (
-            "id", "organization_id", "organization_name", "country_code",
+            "id", "organization_id", "organization_name", "sector", "country_code",
             "tax_regime", "email",
             "first_name", "last_name", "role", "is_active", "joined_at",
         )
@@ -1135,6 +1143,85 @@ class RegistrationSerializer(serializers.Serializer):
         return attrs
 
 
+class SmallBusinessRegistrationSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(
+        write_only=True, trim_whitespace=False, min_length=12, max_length=256
+    )
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    address = serializers.CharField(max_length=500)
+    phone = serializers.CharField(max_length=40)
+    organization_name = serializers.CharField(max_length=180)
+    sector = serializers.ChoiceField(
+        choices=tuple(
+            (value, label)
+            for value, label in Organization.Sector.choices
+            if value
+        )
+    )
+
+    def validate_email(self, value):
+        value = BaseUserManager.normalize_email(value).strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Un compte utilise déjà cette adresse e-mail.")
+        return value
+
+    def validate_password(self, value):
+        candidate = User(email=self.initial_data.get("email", ""))
+        try:
+            validate_password(value, user=candidate)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(list(error.messages)) from error
+        return value
+
+    def validate(self, attrs):
+        for field in ("first_name", "last_name", "address", "phone", "organization_name"):
+            attrs[field] = attrs[field].strip()
+            if not attrs[field]:
+                raise serializers.ValidationError({field: "Ce champ est obligatoire."})
+        return attrs
+
+
+class EmployeeRegistrationSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(
+        write_only=True, trim_whitespace=False, min_length=12, max_length=256
+    )
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    address = serializers.CharField(max_length=500)
+    phone = serializers.CharField(max_length=40)
+    job_title = serializers.CharField(max_length=120)
+    service_domain = serializers.ChoiceField(choices=tuple(SERVICE_DOMAIN_ROLES))
+    organization_name = serializers.CharField(max_length=180)
+    company_code = serializers.CharField(max_length=64, trim_whitespace=True)
+
+    def validate_email(self, value):
+        value = BaseUserManager.normalize_email(value).strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Un compte utilise déjà cette adresse e-mail.")
+        return value
+
+    def validate_password(self, value):
+        candidate = User(email=self.initial_data.get("email", ""))
+        try:
+            validate_password(value, user=candidate)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(list(error.messages)) from error
+        return value
+
+    def validate(self, attrs):
+        for field in (
+            "first_name", "last_name", "address", "phone", "job_title",
+            "organization_name", "company_code",
+        ):
+            attrs[field] = attrs[field].strip()
+            if not attrs[field]:
+                raise serializers.ValidationError({field: "Ce champ est obligatoire."})
+        return attrs
+
+
 class ProfileSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source="user.email", read_only=True)
     first_name = serializers.CharField(source="user.first_name", read_only=True)
@@ -1143,7 +1230,10 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ("email", "first_name", "last_name", "phone", "job_title", "preferred_language", "memberships")
+        fields = (
+            "email", "first_name", "last_name", "phone", "address", "job_title",
+            "service_domain", "preferred_language", "memberships",
+        )
 
 
 def validate_currency_code(value):

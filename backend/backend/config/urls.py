@@ -12,6 +12,31 @@ urlpatterns = [
     path("api/auth/csrf/", account_api.csrf_token, name="csrf-token"),
     path("api/reference/countries/", account_api.iso_countries, name="iso-countries"),
     path("api/auth/register/", account_api.register, name="register"),
+    path(
+        "api/auth/register/small-business/",
+        account_api.register_small_business,
+        name="register-small-business",
+    ),
+    path(
+        "api/auth/register/employee/",
+        account_api.register_employee,
+        name="register-employee",
+    ),
+    path(
+        "api/auth/verify-email/",
+        account_api.verify_employee_email,
+        name="verify-employee-email",
+    ),
+    path(
+        "api/auth/company-code/",
+        account_api.rotate_company_code,
+        name="rotate-company-code",
+    ),
+    path(
+        "api/auth/team-progress/",
+        account_api.team_progress,
+        name="team-progress",
+    ),
     path("api/auth/login/", account_api.session_login, name="session-login"),
     path("api/auth/logout/", account_api.session_logout, name="session-logout"),
     path("api/auth/me/", account_api.current_user, name="current-user"),
@@ -50,5 +75,10 @@ urlpatterns = [
         "api/dashboard/modules.js",
         frontend_asset,
         {"asset_path": "api/dashboard/modules.js"},
+    ),
+    path(
+        "api/dashboard/small-business-sectors.js",
+        frontend_asset,
+        {"asset_path": "api/dashboard/small-business-sectors.js"},
     ),
 ]

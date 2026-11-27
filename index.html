@@ -99,9 +99,109 @@
             </div>
             <section id="registerSection" class="register-panel" aria-labelledby="registerHeading" hidden>
                 <button id="backToLogin" class="text-button back-button" type="button">← Retour à la connexion</button>
-                <form id="registrationForm" class="auth-form registration-form">
+                <div id="registrationChoices" class="auth-form">
+                    <span class="auth-kicker">CRÉATION DE COMPTE</span>
+                    <h2 id="registerHeading">Quel est votre profil ?</h2>
+                    <p class="form-intro">Choisissez le parcours adapté à votre entreprise.</p>
+                    <button id="smallBusinessToggle" class="primary-button" type="button">
+                        Créer un compte pour une petite entreprise (1 à 4 personnes)
+                    </button>
+                    <button id="fullCompanyToggle" class="primary-button" type="button">
+                        Créer l’espace complet d’une entreprise (5 personnes et plus)
+                    </button>
+                    <button id="employeeToggle" class="text-button" type="button">
+                        Rejoindre une entreprise comme employé
+                    </button>
+                </div>
+                <form id="smallBusinessRegistrationForm" class="auth-form registration-form" hidden>
+                    <button class="text-button registration-choice-back" type="button">← Choisir un autre parcours</button>
+                    <span class="auth-kicker">PETITE ENTREPRISE</span>
+                    <h2>Créez votre compte</h2>
+                    <p class="form-intro">Pour les entreprises de 1 à 4 personnes.</p>
+                    <div class="form-grid">
+                        <label for="smallFirstName">Prénom</label>
+                        <label for="smallLastName">Nom</label>
+                        <input id="smallFirstName" name="first_name" autocomplete="given-name" maxlength="150" required>
+                        <input id="smallLastName" name="last_name" autocomplete="family-name" maxlength="150" required>
+                    </div>
+                    <label for="smallEmail">Adresse Gmail</label>
+                    <input id="smallEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+                    <label for="smallPassword">Mot de passe (12 caractères minimum)</label>
+                    <input id="smallPassword" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+                    <label for="smallPasswordConfirm">Confirmer le mot de passe</label>
+                    <input id="smallPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+                    <p id="smallPasswordMatch" class="password-match-message" data-password-match role="status" aria-live="polite" hidden></p>
+                    <label for="smallAddress">Adresse postale</label>
+                    <textarea id="smallAddress" name="address" rows="2" maxlength="500" autocomplete="street-address" required></textarea>
+                    <label for="smallPhone">Numéro de téléphone</label>
+                    <input id="smallPhone" name="phone" type="tel" autocomplete="tel" maxlength="40" required>
+                    <label for="smallOrganizationName">Nom de l’entreprise</label>
+                    <input id="smallOrganizationName" name="organization_name" autocomplete="organization" maxlength="180" required>
+                    <label for="smallBusinessSector">Secteur d’activité</label>
+                    <select id="smallBusinessSector" name="sector" required>
+                        <option value="">Choisissez votre secteur</option>
+                    </select>
+                    <p class="form-intro">Les secteurs sont classés par priorité indicative pour les besoins de gestion des petites entreprises.</p>
+                    <section id="sectorModuleRecommendations" class="sector-recommendations" aria-live="polite" hidden>
+                        <h3 id="sectorModuleRecommendationsTitle"></h3>
+                        <ul id="sectorModuleRecommendationsList"></ul>
+                    </section>
+                    <button class="primary-button" type="submit">Créer mon compte</button>
+                    <p id="smallBusinessRegisterError" role="alert" hidden></p>
+                </form>
+                <form id="employeeRegistrationForm" class="auth-form registration-form" hidden>
+                    <button class="text-button registration-choice-back" type="button">← Choisir un autre parcours</button>
+                    <span class="auth-kicker">ESPACE EMPLOYÉ</span>
+                    <h2>Rejoignez votre entreprise</h2>
+                    <p class="form-intro">L’administrateur doit vous communiquer le mot clé de la société.</p>
+                    <div class="form-grid">
+                        <label for="employeeFirstName">Prénom</label>
+                        <label for="employeeLastName">Nom</label>
+                        <input id="employeeFirstName" name="first_name" autocomplete="given-name" maxlength="150" required>
+                        <input id="employeeLastName" name="last_name" autocomplete="family-name" maxlength="150" required>
+                    </div>
+                    <label for="employeeEmail">Adresse Gmail</label>
+                    <input id="employeeEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+                    <label for="employeePassword">Mot de passe (12 caractères minimum)</label>
+                    <input id="employeePassword" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+                    <label for="employeePasswordConfirm">Confirmer le mot de passe</label>
+                    <input id="employeePasswordConfirm" name="password_confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+                    <p id="employeePasswordMatch" class="password-match-message" data-password-match role="status" aria-live="polite" hidden></p>
+                    <label for="employeeAddress">Adresse postale</label>
+                    <textarea id="employeeAddress" name="address" rows="2" maxlength="500" autocomplete="street-address" required></textarea>
+                    <label for="employeePhone">Numéro de téléphone</label>
+                    <input id="employeePhone" name="phone" type="tel" autocomplete="tel" maxlength="40" required>
+                    <label for="employeeJobTitle">Fonction</label>
+                    <input id="employeeJobTitle" name="job_title" maxlength="120" required>
+                    <label for="employeeDomain">Domaine de service</label>
+                    <select id="employeeDomain" name="service_domain" required>
+                        <option value="">Sélectionnez un domaine</option>
+                        <option value="accounting">Comptabilité et finances</option>
+                        <option value="human_resources">Ressources humaines</option>
+                        <option value="sales">Commerce et ventes</option>
+                        <option value="operations">Opérations, stock et logistique</option>
+                    </select>
+                    <label for="employeeOrganizationName">Nom de l’entreprise</label>
+                    <input id="employeeOrganizationName" name="organization_name" autocomplete="organization" maxlength="180" required>
+                    <label for="employeeCompanyCode">Mot clé de validation de la société</label>
+                    <input id="employeeCompanyCode" name="company_code" maxlength="64" autocomplete="off" required>
+                    <button class="primary-button" type="submit">Créer mon compte employé</button>
+                    <p id="employeeRegisterError" role="alert" hidden></p>
+                </form>
+                <form id="employeeVerificationForm" class="auth-form" hidden>
+                    <h2>Vérifiez votre adresse e-mail</h2>
+                    <p class="form-intro">Saisissez le code à 6 chiffres envoyé à votre adresse.</p>
+                    <label for="verificationEmail">Adresse e-mail</label>
+                    <input id="verificationEmail" name="email" type="email" autocomplete="email" required>
+                    <label for="verificationCode">Code de validation</label>
+                    <input id="verificationCode" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                    <button class="primary-button" type="submit">Valider mon compte</button>
+                    <p id="employeeVerificationMessage" role="status" aria-live="polite"></p>
+                </form>
+                <form id="registrationForm" class="auth-form registration-form" hidden>
+                    <button class="text-button registration-choice-back" type="button">← Choisir un autre parcours</button>
                     <span class="auth-kicker">COMMENCEZ EN QUELQUES ÉTAPES</span>
-                    <h2 id="registerHeading">Créez votre espace</h2>
+                    <h2>Créez votre espace</h2>
                     <p class="form-intro">Quelques informations suffisent pour configurer votre société.</p>
                     <fieldset>
                         <legend>Votre profil</legend>
@@ -141,6 +241,7 @@
                         <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
                         <label for="registerPasswordConfirm">Confirmer le mot de passe</label>
                         <input id="registerPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+                        <p id="registerPasswordMatch" class="password-match-message" data-password-match role="status" aria-live="polite" hidden></p>
                     </fieldset>
                     <fieldset>
                         <legend>Votre société</legend>
@@ -206,10 +307,31 @@
                 <div>
                     <h1>Tableau de bord</h1>
                     <p id="organizationNameDisplay"></p>
+                    <p id="employeeDomainDisplay" hidden></p>
                 </div>
                 <button id="logoutButton" type="button" hidden>Déconnexion</button>
             </div>
             <p id="dashboardError" role="alert" hidden></p>
+            <section id="teamManagementSection" class="module" hidden>
+                <h2>Gestion de l’équipe</h2>
+                <p>Partagez ce mot clé avec les employés de cette société. Vous pouvez le renouveler à tout moment.</p>
+                <code id="companyEnrollmentCode">Le mot clé n’est visible qu’à sa création.</code>
+                <button id="rotateCompanyCode" type="button">Générer / renouveler le mot clé</button>
+                <p id="teamManagementMessage" role="status" aria-live="polite"></p>
+                <h3>Activité par employé et par module</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Employé</th><th scope="col">Fonction</th><th scope="col">Domaine</th><th scope="col">Activité des modules</th></tr>
+                        </thead>
+                        <tbody id="teamProgressRows"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section id="employeeDomainHome" class="module" hidden>
+                <h2 id="employeeDomainHeading">Votre espace métier</h2>
+                <p id="employeeDomainDescription">Votre compte est limité au domaine de service sélectionné lors de l’inscription.</p>
+            </section>
             <label class="search-label" for="globalSearch">Recherche globale</label>
             <input id="globalSearch" type="search" autocomplete="off" placeholder="Clients, produits, fournisseurs…">
             <ul id="searchResults" aria-live="polite"></ul>
@@ -567,6 +689,7 @@
     </main>
     <script src="api.js" defer></script>
     <script src="ui.js" defer></script>
+    <script src="api/dashboard/small-business-sectors.js" defer></script>
     <script src="login.js" defer></script>
     <script src="api/dashboard/dashboard.js" defer></script>
     <script src="api/dashboard/legal-rules.js" defer></script>

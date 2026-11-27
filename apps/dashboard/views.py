@@ -4,7 +4,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .api import _active_organization
+from .api import _active_organization, _role_denied
 from .models import Produit
 from .services import DashboardService
 
@@ -12,6 +12,9 @@ from .services import DashboardService
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def assistant(request):
+    denied = _role_denied(request, {"admin", "director"})
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response(

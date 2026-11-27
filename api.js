@@ -2,6 +2,55 @@ const API_BASE_URL =
     document.querySelector("meta[name='api-base-url']")?.content || "";
 let csrfToken = "";
 
+document.addEventListener("DOMContentLoaded", () => {
+    for (const input of document.querySelectorAll("input[type='password']")) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "password-input-wrapper";
+        input.parentNode.insertBefore(wrapper, input);
+        wrapper.append(input);
+
+        const toggle = document.createElement("button");
+        toggle.className = "password-visibility-toggle";
+        toggle.type = "button";
+        toggle.setAttribute("aria-label", "Afficher le mot de passe");
+        toggle.setAttribute("aria-pressed", "false");
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("focusable", "false");
+        for (const [tag, attributes] of [
+            ["path", {
+                d: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z",
+            }],
+            ["circle", { cx: "12", cy: "12", r: "3" }],
+            ["path", {
+                d: "m3 3 18 18",
+                class: "password-visibility-slash",
+            }],
+        ]) {
+            const shape = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                tag
+            );
+            for (const [name, value] of Object.entries(attributes)) {
+                shape.setAttribute(name, value);
+            }
+            icon.append(shape);
+        }
+        toggle.append(icon);
+        toggle.addEventListener("click", () => {
+            const isVisible = input.type === "text";
+            input.type = isVisible ? "password" : "text";
+            toggle.setAttribute(
+                "aria-label",
+                `${isVisible ? "Afficher" : "Masquer"} le mot de passe`
+            );
+            toggle.setAttribute("aria-pressed", String(!isVisible));
+        });
+        wrapper.append(toggle);
+    }
+});
+
 class APIError extends Error {
     constructor(message, statusCode) {
         super(message);

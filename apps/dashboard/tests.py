@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client as DjangoClient
@@ -24,6 +25,7 @@ from .models import (
     Client,
     Employe,
     Equipment,
+    EmailVerification,
     Organization,
     OrganizationDocument,
     OrganizationMembership,
@@ -56,6 +58,7 @@ User = get_user_model()
 class AccountFlowTests(TestCase):
     def setUp(self):
         self.client = DjangoClient(enforce_csrf_checks=True)
+        cache.clear()
         self.csrf_token = self._get_csrf_token()
 
     def _get_csrf_token(self):
@@ -129,6 +132,198 @@ class AccountFlowTests(TestCase):
         self.assertEqual(membership.organization.name, "Société Exemple")
         self.assertTrue(self.client.session.get("_auth_user_id"))
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+
+    def test_small_business_registration_creates_admin_and_private_company_code(self):
+        response = self._post(
+            "/api/auth/register/small-business/",
+            {
+                "email": "small-owner@example.com",
+                "password": "Secure-Password-491!",
+                "first_name": "Awa",
+                "last_name": "Diallo",
+                "address": "12 rue des Jardins, Abidjan",
+                "phone": "+22500000000",
+                "organization_name": "Petite entreprise",
+                "sector": "commerce",
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        user = User.objects.get(email="small-owner@example.com")
+        membership = OrganizationMembership.objects.get(user=user)
+        self.assertEqual(membership.role, OrganizationMembership.Role.ADMIN)
+        organization = membership.organization
+        self.assertEqual(organization.address, "12 rue des Jardins, Abidjan")
+        self.assertEqual(organization.sector, Organization.Sector.COMMERCE)
+        self.assertEqual(response.json()["organization"]["sector"], "commerce")
+        self.assertNotEqual(
+            organization.enrollment_code_hash,
+            response.json()["enrollment_code"],
+        )
+        from django.contrib.auth.hashers import check_password
+
+        self.assertTrue(
+            check_password(
+                response.json()["enrollment_code"],
+                organization.enrollment_code_hash,
+            )
+        )
+
+    def test_small_business_registration_rejects_unknown_sector(self):
+        response = self._post(
+            "/api/auth/register/small-business/",
+            {
+                "email": "small-sector@example.com",
+                "password": "Secure-Password-491!",
+                "first_name": "Awa",
+                "last_name": "Diallo",
+                "address": "12 rue des Jardins",
+                "phone": "+22500000000",
+                "organization_name": "Petite entreprise",
+                "sector": "unknown-sector",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("sector", response.json())
+        self.assertFalse(User.objects.filter(email="small-sector@example.com").exists())
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_employee_registration_requires_company_key_and_email_code(self):
+        owner_response = self._post(
+            "/api/auth/register/small-business/",
+            {
+                "email": "owner-team@example.com",
+                "password": "Secure-Password-491!",
+                "first_name": "Awa",
+                "last_name": "Diallo",
+                "address": "12 rue des Jardins",
+                "phone": "+22500000000",
+                "organization_name": "Entreprise Équipe",
+                "sector": "services",
+            },
+        )
+        self.assertEqual(owner_response.status_code, 201, owner_response.content)
+        owner = User.objects.get(email="owner-team@example.com")
+        owner_client = DjangoClient(enforce_csrf_checks=True)
+        owner_client.force_login(owner)
+        owner_csrf = owner_client.get("/api/auth/csrf/").json()["csrfToken"]
+        self.csrf_token = self._get_csrf_token()
+        company_code = owner_response.json()["enrollment_code"]
+        payload = {
+            "email": "employee@example.com",
+            "password": "Employee-Password-491!",
+            "first_name": "Koffi",
+            "last_name": "Konan",
+            "address": "8 avenue du Port",
+            "phone": "+22511111111",
+            "job_title": "Comptable",
+            "service_domain": "accounting",
+            "organization_name": "Entreprise Équipe",
+            "company_code": "wrong-key",
+        }
+        rejected = self._post("/api/auth/register/employee/", payload)
+        self.assertEqual(rejected.status_code, 400)
+        self.assertFalse(User.objects.filter(email="employee@example.com").exists())
+
+        payload["company_code"] = company_code
+        response = self._post("/api/auth/register/employee/", payload)
+        self.assertEqual(response.status_code, 201, response.content)
+        user = User.objects.get(email="employee@example.com")
+        self.assertFalse(user.is_active)
+        membership = OrganizationMembership.objects.get(user=user)
+        self.assertFalse(membership.is_active)
+        verification = user.email_verification
+        self.assertNotIn(mail.outbox[0].body.split(": ")[-1].strip(), verification.code_hash)
+        code = re.search(r"\b\d{6}\b", mail.outbox[0].body).group(0)
+
+        verified = self._post(
+            "/api/auth/verify-email/",
+            {"email": user.email, "code": code},
+        )
+        self.assertEqual(verified.status_code, 200, verified.content)
+        user.refresh_from_db()
+        membership.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertTrue(membership.is_active)
+        self.assertEqual(membership.role, OrganizationMembership.Role.ACCOUNTANT)
+        self.assertEqual(user.profile.service_domain, "accounting")
+        self.assertEqual(self.client.get("/api/clients/").status_code, 403)
+        self.assertEqual(self.client.get("/api/accounting/accounts/").status_code, 200)
+        self.assertEqual(self.client.get("/api/dashboard/kpis/").status_code, 403)
+
+        rotated_code = owner_client.post(
+            "/api/auth/company-code/",
+            data=json.dumps({}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=owner_csrf,
+        )
+        self.assertEqual(rotated_code.status_code, 200, rotated_code.content)
+        self.assertEqual(
+            owner_client.get("/api/auth/team-progress/").status_code, 200
+        )
+        self.assertEqual(
+            owner_client.get("/api/auth/team-progress/").json()["employees"][0]["email"],
+            "employee@example.com",
+        )
+
+    def test_employee_email_verification_rejects_wrong_code(self):
+        from django.contrib.auth.hashers import make_password
+        from datetime import timedelta
+
+        organization = Organization.objects.create(
+            name="Entreprise Code",
+            enrollment_code_hash=make_password("entreprise-key"),
+        )
+        user = User.objects.create_user(
+            username="pending@example.com",
+            email="pending@example.com",
+            password="Secure-Password-491!",
+            is_active=False,
+        )
+        OrganizationMembership.objects.create(
+            organization=organization,
+            user=user,
+            role=OrganizationMembership.Role.SALES,
+            is_active=False,
+        )
+        EmailVerification.objects.create(
+            user=user,
+            code_hash=make_password("123456"),
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+        response = self._post(
+            "/api/auth/verify-email/",
+            {"email": user.email, "code": "000000"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.get(pk=user.pk).is_active)
+        self.assertEqual(EmailVerification.objects.get(user=user).attempts, 1)
+
+    def test_module_permissions_use_the_selected_company_membership(self):
+        user = User.objects.create_user(
+            username="multi-company@example.com",
+            email="multi-company@example.com",
+            password="Secure-Password-491!",
+        )
+        sales_company = Organization.objects.create(name="Société commerciale")
+        accounting_company = Organization.objects.create(name="Société comptable")
+        OrganizationMembership.objects.create(
+            organization=sales_company,
+            user=user,
+            role=OrganizationMembership.Role.SALES,
+        )
+        OrganizationMembership.objects.create(
+            organization=accounting_company,
+            user=user,
+            role=OrganizationMembership.Role.ACCOUNTANT,
+        )
+        self.client.force_login(user)
+        denied = self.client.get("/api/accounting/accounts/")
+        self.assertEqual(denied.status_code, 403)
+        allowed = self.client.get(
+            "/api/accounting/accounts/",
+            HTTP_X_ORGANIZATION_ID=str(accounting_company.pk),
+        )
+        self.assertEqual(allowed.status_code, 200, allowed.content)
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_password_reset_mail_link_sets_a_new_password(self):

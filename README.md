@@ -2,7 +2,7 @@
 
 Socle ERP Django avec authentification par session/CSRF, API REST et séparation des données par société. Les fonctions métier disponibles aujourd’hui couvrent les comptes et rôles, les sociétés, clients, produits, commandes de vente, employés, fournisseurs, mouvements de stock, tâches, notifications, messages, calendrier, journal d’activité, recherche et indicateurs du tableau de bord. L’assistant est local et fondé sur les données du tableau de bord.
 
-La création publique d’un compte société est accessible depuis « Créer mon compte » sur l’écran de connexion ; l’inscription crée le profil, la société et son compte administrateur puis ouvre une session protégée par CSRF et limitation de tentatives. Le pays est choisi parmi les 249 codes ISO 3166-1 alpha-2. Les fonctions et régimes fiscaux proposent des suggestions modifiables : les intitulés varient selon le pays et doivent correspondre aux documents officiels de la société.
+La création publique d’un compte société est accessible depuis « Créer mon compte » sur l’écran de connexion. Le parcours petite entreprise (1 à 4 personnes) demande les informations personnelles, l’adresse de l’entreprise et son secteur d’activité ; une liste priorisée propose les modules les plus pertinents pour chaque secteur. Le secteur sélectionné est enregistré avec la société. Le parcours complet existant reste disponible pour les sociétés plus grandes. L’administrateur reçoit un mot clé de société, stocké sous forme hachée et renouvelable, à communiquer à ses employés. Ceux-ci s’inscrivent avec leur domaine de service et ne peuvent accéder à leur espace qu’après validation d’un code envoyé par e-mail (valable 15 minutes). L’administrateur peut consulter l’activité fonctionnelle par employé. Le pays est choisi parmi les 249 codes ISO 3166-1 alpha-2. Les fonctions et régimes fiscaux proposent des suggestions modifiables : les intitulés varient selon le pays et doivent correspondre aux documents officiels de la société.
 
 Les écrans de comptabilité, paie, fiscalité, achats et maintenance utilisent les workflows REST correspondants. La comptabilité en partie double exige des écritures équilibrées et corrige une écriture comptabilisée par extourne. La paie calcule le brut, l’impôt progressif, les cotisations proportionnelles avec plafond, les contributions patronales et le net à partir du barème sélectionné.
 
@@ -31,3 +31,5 @@ Les principales routes incluent `/api/legal/rule-sets/`, `/api/accounting/accoun
 ## Tests
 
 `python backend\manage.py test apps.dashboard`
+
+Dans PyCharm, utilisez la configuration partagée « Account Registration Test » ou lancez les tests avec `backend\manage.py test ...`. Ne lancez pas ces tests avec le runner `unittest` standard : il ne configure pas Django et ne prépare pas la base de test.

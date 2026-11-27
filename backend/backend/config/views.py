@@ -16,6 +16,9 @@ FRONTEND_ASSETS = {
     "api/dashboard/dashboard.js": PROJECT_ROOT / "api" / "dashboard" / "dashboard.js",
     "api/dashboard/legal-rules.js": PROJECT_ROOT / "api" / "dashboard" / "legal-rules.js",
     "api/dashboard/modules.js": PROJECT_ROOT / "api" / "dashboard" / "modules.js",
+    "api/dashboard/small-business-sectors.js": (
+        PROJECT_ROOT / "api" / "dashboard" / "small-business-sectors.js"
+    ),
 }
 
 

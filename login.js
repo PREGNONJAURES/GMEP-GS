@@ -19,6 +19,56 @@ async function registerAccount(formData) {
     });
 }
 
+async function registerSmallBusiness(formData) {
+    const values = Object.fromEntries(formData.entries());
+    if (values.password !== values.password_confirm) {
+        throw new Error("Les mots de passe ne correspondent pas.");
+    }
+    delete values.password_confirm;
+    return apiRequest("/api/auth/register/small-business/", {
+        method: "POST",
+        body: JSON.stringify(values),
+    });
+}
+
+async function registerEmployee(formData) {
+    const values = Object.fromEntries(formData.entries());
+    if (values.password !== values.password_confirm) {
+        throw new Error("Les mots de passe ne correspondent pas.");
+    }
+    delete values.password_confirm;
+    return apiRequest("/api/auth/register/employee/", {
+        method: "POST",
+        body: JSON.stringify(values),
+    });
+}
+
+async function verifyEmployeeEmail(formData) {
+    return apiRequest("/api/auth/verify-email/", {
+        method: "POST",
+        body: JSON.stringify(Object.fromEntries(formData.entries())),
+    });
+}
+
+function isOrganizationManager(profile) {
+    return profile.memberships?.some((membership) =>
+        ["admin", "director"].includes(membership.role)
+    ) || false;
+}
+
+function setRegistrationChoice(formId) {
+    document.getElementById("registrationChoices")?.setAttribute("hidden", "");
+    for (const id of [
+        "smallBusinessRegistrationForm",
+        "registrationForm",
+        "employeeRegistrationForm",
+        "employeeVerificationForm",
+    ]) {
+        const form = document.getElementById(id);
+        if (form) form.hidden = id !== formId;
+    }
+}
+
 async function loadRegistrationCountries() {
     const select = document.getElementById("organizationCountryCode");
     const help = document.getElementById("countryCodeHelp");
@@ -75,6 +125,13 @@ async function logout() {
     document.getElementById("passwordResetRequestSection")?.setAttribute("hidden", "");
     document.getElementById("passwordResetToggle")?.setAttribute("aria-expanded", "false");
     document.getElementById("mfaLoginForm")?.setAttribute("hidden", "");
+    document.getElementById("employeeVerificationForm")?.setAttribute("hidden", "");
+    document.getElementById("smallBusinessRegistrationForm")?.setAttribute("hidden", "");
+    document.getElementById("employeeRegistrationForm")?.setAttribute("hidden", "");
+    document.getElementById("registrationChoices")?.removeAttribute("hidden");
+    document.getElementById("teamManagementSection")?.setAttribute("hidden", "");
+    showCompanyEnrollmentCode("");
+    document.getElementById("teamProgressRows")?.replaceChildren();
     document.getElementById("securityHeading")?.closest("section")?.setAttribute("hidden", "");
     const dashboardError = document.getElementById("dashboardError");
     const loginError = document.getElementById("loginError");
@@ -97,10 +154,49 @@ function displayValidationErrors(target, error) {
     target.hidden = false;
 }
 
+function setupPasswordConfirmation(form) {
+    const password = form?.querySelector("[name='password']");
+    const confirmation = form?.querySelector("[name='password_confirm']");
+    const message = form?.querySelector("[data-password-match]");
+    if (!password || !confirmation || !message) return;
+
+    const updateMatch = () => {
+        const hasConfirmation = confirmation.value.length > 0;
+        const matches = password.value === confirmation.value;
+        confirmation.setCustomValidity(
+            hasConfirmation && !matches
+                ? "Les mots de passe ne correspondent pas."
+                : ""
+        );
+        confirmation.setAttribute(
+            "aria-invalid",
+            String(hasConfirmation && !matches)
+        );
+        message.hidden = !hasConfirmation;
+        message.dataset.state = matches ? "match" : "mismatch";
+        message.textContent = !hasConfirmation
+            ? ""
+            : matches
+                ? "Les mots de passe correspondent."
+                : "Les mots de passe ne correspondent pas.";
+    };
+
+    password.addEventListener("input", updateMatch);
+    confirmation.addEventListener("input", updateMatch);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("loginForm");
     const mfaForm = document.getElementById("mfaLoginForm");
     const registrationForm = document.getElementById("registrationForm");
+    const smallBusinessForm = document.getElementById("smallBusinessRegistrationForm");
+    const employeeForm = document.getElementById("employeeRegistrationForm");
+    const employeeVerificationForm = document.getElementById("employeeVerificationForm");
+    [
+        registrationForm,
+        smallBusinessForm,
+        employeeForm,
+    ].forEach(setupPasswordConfirmation);
     const registrationButton = registrationForm?.querySelector("button[type='submit']");
     const errorElement = document.getElementById("loginError");
     const registerError = document.getElementById("registerError");
@@ -118,6 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const mfaSettingsMessage = document.getElementById("mfaSettingsMessage");
     const mfaDisableForm = document.getElementById("mfaDisableForm");
     const mfaRecoveryCodes = document.getElementById("mfaRecoveryCodes");
+    const companyCodeButton = document.getElementById("rotateCompanyCode");
 
     if (registrationButton) registrationButton.disabled = true;
     void loadRegistrationCountries().finally(() => {
@@ -137,6 +234,28 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? error.message
                     : "Impossible de préparer la double authentification.";
             }
+        }
+    });
+
+    companyCodeButton?.addEventListener("click", async () => {
+        const message = document.getElementById("teamManagementMessage");
+        if (message) message.textContent = "";
+        companyCodeButton.disabled = true;
+        try {
+            const result = await apiRequest("/api/auth/company-code/", {
+                method: "POST",
+                body: JSON.stringify({}),
+            });
+            showCompanyEnrollmentCode(result.enrollment_code);
+            if (message) {
+                message.textContent = "Le mot clé a été renouvelé. L’ancien mot clé n’est plus valide.";
+            }
+        } catch (error) {
+            if (message) message.textContent = error instanceof Error
+                ? error.message
+                : "Impossible de renouveler le mot clé.";
+        } finally {
+            companyCodeButton.disabled = false;
         }
     });
 
@@ -202,8 +321,13 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             await initializeCsrfToken();
             const profile = await apiRequest("/api/auth/me/");
-            const loaded = await loadDashboard();
-            if (loaded) showAuthenticatedDashboard(profile.memberships?.[0]?.organization_name);
+            const loaded = isOrganizationManager(profile) ? await loadDashboard() : true;
+            if (loaded) {
+                showAuthenticatedDashboard(
+                    profile.memberships?.[0]?.organization_name,
+                    profile
+                );
+            }
         } catch (error) {
             displayValidationErrors(mfaLoginError, error);
         }
@@ -254,17 +378,34 @@ document.addEventListener("DOMContentLoaded", () => {
             resetForm?.setAttribute("hidden", "");
             resetToggle?.setAttribute("aria-expanded", "false");
             registerToggle.setAttribute("aria-expanded", "true");
-            document.getElementById("registerFirstName")?.focus();
+            document.getElementById("smallBusinessToggle")?.focus();
         });
     }
     backToLogin?.addEventListener("click", () => {
         document.getElementById("registerSection")?.setAttribute("hidden", "");
+        document.getElementById("registrationChoices")?.removeAttribute("hidden");
+        setRegistrationChoice("");
         document.getElementById("authRegisterPrompt")?.removeAttribute("hidden");
         document.getElementById("authHeading")?.removeAttribute("hidden");
         document.getElementById("loginForm")?.removeAttribute("hidden");
         document.getElementById("passwordResetToggle")?.removeAttribute("hidden");
         registerToggle?.setAttribute("aria-expanded", "false");
         document.getElementById("email")?.focus();
+    });
+    document.getElementById("smallBusinessToggle")?.addEventListener("click", () =>
+        setRegistrationChoice("smallBusinessRegistrationForm")
+    );
+    document.getElementById("fullCompanyToggle")?.addEventListener("click", () =>
+        setRegistrationChoice("registrationForm")
+    );
+    document.getElementById("employeeToggle")?.addEventListener("click", () =>
+        setRegistrationChoice("employeeRegistrationForm")
+    );
+    document.querySelectorAll(".registration-choice-back").forEach((button) => {
+        button.addEventListener("click", () => {
+            setRegistrationChoice("");
+            document.getElementById("registrationChoices")?.removeAttribute("hidden");
+        });
     });
 
     form?.addEventListener("submit", async (event) => {
@@ -298,10 +439,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("loginOtp")?.focus();
                 return;
             }
-            const loaded = await loadDashboard();
+            const profile = await apiRequest("/api/auth/me/");
+            const loaded = isOrganizationManager(profile) ? await loadDashboard() : true;
             if (loaded) {
                 showAuthenticatedDashboard(
-                    session.user?.memberships?.[0]?.organization_name
+                    profile.memberships?.[0]?.organization_name,
+                    profile
                 );
             }
         } catch (error) {
@@ -330,19 +473,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (button) button.disabled = true;
         try {
             const account = await registerAccount(new FormData(registrationForm));
-            showAuthenticatedDashboard(account.organization?.name);
-            try {
-                await initializeCsrfToken();
-                await loadDashboard();
-            } catch (error) {
-                console.error("Compte créé, mais initialisation du tableau de bord impossible :", error);
-                const dashboardError = document.getElementById("dashboardError");
-                if (dashboardError) {
-                    dashboardError.textContent =
-                        "Votre compte a été créé, mais le tableau de bord n’a pas pu être initialisé. Actualisez la page pour réessayer.";
-                    dashboardError.hidden = false;
-                }
-            }
+            await initializeCsrfToken();
+            const profile = await apiRequest("/api/auth/me/");
+            await loadDashboard();
+            showAuthenticatedDashboard(
+                account.organization?.name,
+                profile,
+                account.enrollment_code
+            );
         } catch (error) {
             console.error("Erreur lors de la création du compte :", error);
             if (registerError) {
@@ -356,14 +494,97 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    smallBusinessForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const error = document.getElementById("smallBusinessRegisterError");
+        if (error) {
+            error.hidden = true;
+            error.textContent = "";
+        }
+        const button = smallBusinessForm.querySelector("button[type='submit']");
+        if (button) button.disabled = true;
+        try {
+            const account = await registerSmallBusiness(new FormData(smallBusinessForm));
+            await initializeCsrfToken();
+            const profile = await apiRequest("/api/auth/me/");
+            await loadDashboard();
+            showAuthenticatedDashboard(
+                account.organization?.name,
+                profile,
+                account.enrollment_code
+            );
+        } catch (error) {
+            displayValidationErrors(
+                document.getElementById("smallBusinessRegisterError"),
+                error
+            );
+        } finally {
+            if (button) button.disabled = false;
+        }
+    });
+
+    employeeForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const error = document.getElementById("employeeRegisterError");
+        if (error) {
+            error.hidden = true;
+            error.textContent = "";
+        }
+        const button = employeeForm.querySelector("button[type='submit']");
+        if (button) button.disabled = true;
+        try {
+            const result = await registerEmployee(new FormData(employeeForm));
+            document.getElementById("verificationEmail").value = result.email;
+            setRegistrationChoice("employeeVerificationForm");
+            document.getElementById("employeeVerificationMessage").textContent =
+                result.detail;
+            document.getElementById("verificationCode")?.focus();
+        } catch (error) {
+            displayValidationErrors(
+                document.getElementById("employeeRegisterError"),
+                error
+            );
+        } finally {
+            if (button) button.disabled = false;
+        }
+    });
+
+    employeeVerificationForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = document.getElementById("employeeVerificationMessage");
+        if (message) message.textContent = "";
+        const button = employeeVerificationForm.querySelector("button[type='submit']");
+        if (button) button.disabled = true;
+        try {
+            await verifyEmployeeEmail(new FormData(employeeVerificationForm));
+            await initializeCsrfToken();
+            const profile = await apiRequest("/api/auth/me/");
+            showAuthenticatedDashboard(
+                profile.memberships?.[0]?.organization_name,
+                profile
+            );
+        } catch (error) {
+            if (message) {
+                message.textContent = error instanceof Error
+                    ? error.message
+                    : "Impossible de valider votre compte.";
+            }
+        } finally {
+            if (button) button.disabled = false;
+        }
+    });
+
     void initializeCsrfToken()
         .then(async () => {
             try {
                 const profile = await apiRequest("/api/auth/me/");
-                const loaded = await loadDashboard();
+                const loaded = isOrganizationManager(profile)
+                    ? await loadDashboard()
+                    : true;
                 if (loaded) {
                     showAuthenticatedDashboard(
-                        profile.memberships?.[0]?.organization_name
+                        profile.memberships?.[0]?.organization_name,
+                        profile
                     );
                 }
             } catch (error) {
@@ -380,7 +601,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 });
 
-function showAuthenticatedDashboard(organizationName = "") {
+function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollmentCode = "") {
     document.getElementById("loginSection")?.setAttribute("hidden", "");
     document.getElementById("registerSection")?.setAttribute("hidden", "");
     document.getElementById("registerToggle")?.setAttribute("hidden", "");
@@ -389,9 +610,136 @@ function showAuthenticatedDashboard(organizationName = "") {
     document.getElementById("securityHeading")?.closest("section")?.removeAttribute("hidden");
     const organizationDisplay = document.getElementById("organizationNameDisplay");
     if (organizationDisplay) organizationDisplay.textContent = organizationName;
+    const membership = profile.memberships?.[0];
+    const isManager = ["admin", "director"].includes(membership?.role);
+    const isOwner = membership?.role === "admin";
+    const serviceDomain = profile.service_domain || "";
+    document.getElementById("employeeDomainDisplay")?.replaceChildren(
+        document.createTextNode(serviceDomain.replaceAll("_", " "))
+    );
+    applyEmployeeModuleAccess(isManager, serviceDomain);
+    const teamManagement = document.getElementById("teamManagementSection");
+    if (teamManagement) teamManagement.hidden = !isOwner;
+    if (isOwner) {
+        showCompanyEnrollmentCode(enrollmentCode);
+        void loadTeamProgress();
+    }
     void refreshMfaStatus();
-    void loadLegalRuleSets();
-    void loadErpModules();
+    if (isManager) void loadLegalRuleSets();
+    void loadErpModules(membership?.role || "", serviceDomain);
+}
+
+function applyEmployeeModuleAccess(isManager, serviceDomain) {
+    const dashboard = document.getElementById("dashboardSection");
+    const employeeHome = document.getElementById("employeeDomainHome");
+    const domainDisplay = document.getElementById("employeeDomainDisplay");
+    const domainLabels = {
+        accounting: "Comptabilité et finances",
+        human_resources: "Ressources humaines",
+        sales: "Commerce et ventes",
+        operations: "Opérations, stock et logistique",
+    };
+    if (dashboard) dashboard.dataset.accountType = isManager ? "manager" : "employee";
+    if (employeeHome) employeeHome.hidden = isManager;
+    if (domainDisplay) domainDisplay.hidden = isManager;
+    const domainLabel = domainLabels[serviceDomain] || "Espace métier";
+    const domainHeading = document.getElementById("employeeDomainHeading");
+    const domainDescription = document.getElementById("employeeDomainDescription");
+    if (domainHeading) domainHeading.textContent = domainLabel;
+    if (domainDisplay) domainDisplay.textContent = domainLabel;
+    if (domainDescription) {
+        domainDescription.textContent =
+            `Vous avez accès aux modules de votre domaine : ${domainLabel}.`;
+    }
+
+    for (const selector of [
+        ".search-label", "#globalSearch", "#searchResults", "#dashboardSection > .dashboard",
+        "#dashboardSection > .dashboard-details", ".module-navigation",
+    ]) {
+        const element = document.querySelector(selector);
+        if (element) element.hidden = !isManager;
+    }
+
+    const accessByDomain = {
+        accounting: [
+            "accountingSection", "payrollSection", "taxSection", "purchasesSection",
+            "bankingSection", "documentsSection",
+        ],
+        human_resources: ["payrollSection", "recruitmentSection", "documentsSection"],
+        sales: ["dataExchangeSection", "documentsSection"],
+        operations: [
+            "purchasesSection", "tendersSection", "maintenanceSection",
+            "productionSection", "dataExchangeSection", "documentsSection",
+        ],
+    };
+    const allowed = new Set(accessByDomain[serviceDomain] || []);
+    for (const section of document.querySelectorAll("#dashboardSection .module[id]")) {
+        if (section.id === "teamManagementSection" || section.id === "employeeDomainHome") continue;
+        section.hidden = !isManager && !allowed.has(section.id);
+    }
+    for (const link of document.querySelectorAll(".module-navigation a[href^='#']")) {
+        const target = document.querySelector(link.getAttribute("href"));
+        link.hidden = !isManager && (!target || target.hidden);
+    }
+    if (!isManager) {
+        const clientsAllowed = serviceDomain === "sales";
+        const productsAllowed = serviceDomain === "operations";
+        for (const element of document.querySelectorAll(
+            "#dataExchangeSection a[href*='/clients/'], #clientImportForm"
+        )) {
+            element.hidden = !clientsAllowed;
+        }
+        for (const element of document.querySelectorAll(
+            "#dataExchangeSection a[href*='/products/'], #productImportForm"
+        )) {
+            element.hidden = !productsAllowed;
+        }
+    }
+}
+
+function showCompanyEnrollmentCode(code = "") {
+    const output = document.getElementById("companyEnrollmentCode");
+    if (output) {
+        output.textContent = code || "Le mot clé n’est visible qu’à sa création.";
+    }
+}
+
+async function loadTeamProgress() {
+    const rows = document.getElementById("teamProgressRows");
+    const message = document.getElementById("teamManagementMessage");
+    if (!rows) return;
+    try {
+        const data = await apiRequest("/api/auth/team-progress/");
+        rows.replaceChildren();
+        if (!Array.isArray(data.employees) || !data.employees.length) {
+            const row = rows.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 4;
+            cell.textContent = "Aucun employé n’a encore validé son compte.";
+            return;
+        }
+        for (const employee of data.employees) {
+            const row = rows.insertRow();
+            row.insertCell().textContent =
+                `${employee.first_name} ${employee.last_name} (${employee.email})`;
+            row.insertCell().textContent = employee.job_title || "—";
+            row.insertCell().textContent = employee.service_domain.replaceAll("_", " ");
+            row.insertCell().textContent = employee.modules.length
+                ? employee.modules.map((module) =>
+                    `${module.object_type}: ${module.actions} action(s), dernière activité ${
+                        new Intl.DateTimeFormat("fr-FR").format(
+                            new Date(module.last_activity)
+                        )
+                    }`
+                ).join("; ")
+                : "Aucune activité enregistrée";
+        }
+        if (message) message.textContent = "";
+    } catch (error) {
+        if (message) message.textContent = error instanceof Error
+            ? error.message
+            : "Impossible de charger l’activité de l’équipe.";
+    }
 }
 
 async function refreshMfaStatus() {

@@ -799,8 +799,8 @@ async function loadReportingModule(startDate, endDate) {
     }
 }
 
-async function loadErpModules() {
-    const loaders = [
+async function loadErpModules(role = "", serviceDomain = "") {
+    const allLoaders = [
         loadAccountingModule,
         loadPayrollModule,
         loadTaxModule,
@@ -813,6 +813,23 @@ async function loadErpModules() {
         loadDocumentModule,
         () => loadReportingModule(),
     ];
+    const modulesByDomain = {
+        accounting: [
+            loadAccountingModule, loadPayrollModule, loadTaxModule,
+            loadPurchaseModule, loadBankingModule, loadDocumentModule,
+        ],
+        human_resources: [
+            loadPayrollModule, loadRecruitmentModule, loadDocumentModule,
+        ],
+        sales: [loadDocumentModule],
+        operations: [
+            loadPurchaseModule, loadMaintenanceModule, loadProductionModule,
+            loadTenderModule, loadDocumentModule,
+        ],
+    };
+    const loaders = ["admin", "director"].includes(role)
+        ? allLoaders
+        : modulesByDomain[serviceDomain] || [];
     const results = await Promise.allSettled(loaders.map((load) => load()));
     const failed = results.find((result) => result.status === "rejected");
     if (failed) showModuleError(failed.reason);

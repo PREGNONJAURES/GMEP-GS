@@ -1,17 +1,23 @@
 import csv
 import io
 import json
+import secrets
+import smtplib
 import time
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import (
+    authenticate, get_user_model, login, logout,
+)
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.utils import IntegrityError
-from django.db.models import F, Q, Sum
+from django.db.models import Count, F, Max, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.conf import settings
 from django.contrib.auth import update_session_auth_hash
@@ -43,6 +49,7 @@ from .models import (
     BankStatementLine,
     Client,
     CommandeVente,
+    EmailVerification,
     Employe,
     Notification,
     Organization,
@@ -65,6 +72,9 @@ from .serializers import (
     ProductSerializer,
     ProfileSerializer,
     RegistrationSerializer,
+    EmployeeRegistrationSerializer,
+    SERVICE_DOMAIN_ROLES,
+    SmallBusinessRegistrationSerializer,
 )
 from .security_services import (
     decrypt_totp_secret,
@@ -80,6 +90,31 @@ from .services import DashboardService
 User = get_user_model()
 AUTH_LIMIT = 8
 AUTH_WINDOW_SECONDS = 15 * 60
+EMAIL_VERIFICATION_TTL = timedelta(minutes=15)
+EMAIL_VERIFICATION_MAX_ATTEMPTS = 5
+
+
+class _EmailDeliveryFailed(Exception):
+    pass
+
+
+def _role_denied(request, allowed_roles):
+    memberships = OrganizationMembership.objects.filter(
+        user=request.user,
+        is_active=True,
+    )
+    organization_id = request.headers.get("X-Organization-ID")
+    membership = (
+        memberships.filter(organization_id=organization_id).first()
+        if organization_id
+        else memberships.order_by("joined_at").first()
+    )
+    if membership is None or membership.role not in allowed_roles:
+        return Response(
+            {"detail": "Votre rôle ne permet pas l’accès à cette fonctionnalité."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return None
 
 
 class MFAAwareTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -165,6 +200,7 @@ def register(request):
         return JsonResponse(serializer.errors, status=400)
 
     values = serializer.validated_data
+    enrollment_code = secrets.token_urlsafe(12)
     try:
         with transaction.atomic():
             user = User.objects.create_user(
@@ -185,6 +221,7 @@ def register(request):
                 tax_regime=values["organization_tax_regime"],
                 default_currency=values["default_currency"],
                 default_language=values["preferred_language"],
+                enrollment_code_hash=make_password(enrollment_code),
             )
             UserProfile.objects.create(
                 user=user,
@@ -213,7 +250,7 @@ def register(request):
         )
     login(request, user)
 
-    return JsonResponse(
+    response = JsonResponse(
         {
             "user": {
                 "id": user.pk,
@@ -222,9 +259,351 @@ def register(request):
                 "last_name": user.last_name,
             },
             "organization": {"id": organization.pk, "name": organization.name},
+            "enrollment_code": enrollment_code,
         },
         status=status.HTTP_201_CREATED,
     )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@require_POST
+@csrf_protect
+def register_small_business(request):
+    if _is_rate_limited(request, "register"):
+        return JsonResponse(
+            {"detail": "Trop de tentatives. Réessayez plus tard."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"detail": "Corps JSON invalide."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"detail": "Un objet JSON est attendu."}, status=400)
+
+    serializer = SmallBusinessRegistrationSerializer(data=payload)
+    if not serializer.is_valid():
+        return JsonResponse(serializer.errors, status=400)
+
+    values = serializer.validated_data
+    enrollment_code = secrets.token_urlsafe(12)
+    try:
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=values["email"],
+                email=values["email"],
+                password=values["password"],
+                first_name=values["first_name"],
+                last_name=values["last_name"],
+            )
+            organization = Organization.objects.create(
+                name=values["organization_name"],
+                sector=values["sector"],
+                address=values["address"],
+                phone=values["phone"],
+                email=values["email"],
+                enrollment_code_hash=make_password(enrollment_code),
+            )
+            UserProfile.objects.create(
+                user=user,
+                phone=values["phone"],
+                address=values["address"],
+            )
+            OrganizationMembership.objects.create(
+                organization=organization,
+                user=user,
+                role=OrganizationMembership.Role.ADMIN,
+            )
+            ActivityLog.objects.create(
+                organization=organization,
+                actor=user,
+                action="register",
+                object_type="auth.User",
+                object_id=str(user.pk),
+                summary="Création du compte administrateur de la petite entreprise",
+                ip_address=_client_ip(request),
+            )
+    except IntegrityError:
+        return JsonResponse(
+            {"detail": "Cette adresse e-mail est déjà associée à un compte."},
+            status=status.HTTP_409_CONFLICT,
+        )
+    login(request, user)
+    response = JsonResponse(
+        {
+            "user": {
+                "id": user.pk,
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+            },
+            "organization": {
+                "id": organization.pk,
+                "name": organization.name,
+                "sector": organization.sector,
+            },
+            "enrollment_code": enrollment_code,
+        },
+        status=status.HTTP_201_CREATED,
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@require_POST
+@csrf_protect
+def register_employee(request):
+    if _is_rate_limited(request, "employee-register"):
+        return JsonResponse(
+            {"detail": "Trop de tentatives. Réessayez plus tard."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"detail": "Corps JSON invalide."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"detail": "Un objet JSON est attendu."}, status=400)
+
+    email = payload.get("email")
+    if isinstance(email, str):
+        expired_verification = EmailVerification.objects.filter(
+            user__email__iexact=email.strip().lower(),
+            user__is_active=False,
+            expires_at__lte=timezone.now(),
+        ).select_related("user").first()
+        if expired_verification is not None:
+            expired_verification.user.delete()
+
+    serializer = EmployeeRegistrationSerializer(data=payload)
+    if not serializer.is_valid():
+        return JsonResponse(serializer.errors, status=400)
+
+    values = serializer.validated_data
+    organizations = Organization.objects.filter(
+        name__iexact=values["organization_name"],
+    ).exclude(enrollment_code_hash="")
+    organization = next(
+        (
+            candidate
+            for candidate in organizations
+            if check_password(values["company_code"], candidate.enrollment_code_hash)
+        ),
+        None,
+    )
+    if organization is None:
+        return JsonResponse(
+            {"company_code": ["Le nom de la société ou son mot clé est invalide."]},
+            status=400,
+        )
+
+    email_code = f"{secrets.randbelow(1_000_000):06d}"
+    try:
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=values["email"],
+                email=values["email"],
+                password=values["password"],
+                first_name=values["first_name"],
+                last_name=values["last_name"],
+                is_active=False,
+            )
+            profile = UserProfile.objects.create(
+                user=user,
+                phone=values["phone"],
+                address=values["address"],
+                job_title=values["job_title"],
+                service_domain=values["service_domain"],
+            )
+            membership = OrganizationMembership.objects.create(
+                organization=organization,
+                user=user,
+                role=SERVICE_DOMAIN_ROLES[values["service_domain"]],
+                is_active=False,
+            )
+            EmailVerification.objects.create(
+                user=user,
+                code_hash=make_password(email_code),
+                expires_at=timezone.now() + EMAIL_VERIFICATION_TTL,
+            )
+            sent = send_mail(
+                "Validation de votre compte GMEP GS",
+                (
+                    f"Bonjour {user.first_name},\n\n"
+                    f"Votre code de validation GMEP GS est : {email_code}\n"
+                    "Il expire dans 15 minutes. Si vous n’êtes pas à l’origine "
+                    "de cette demande, ignorez cet e-mail."
+                ),
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=False,
+            )
+            if sent != 1:
+                raise _EmailDeliveryFailed
+    except (IntegrityError, _EmailDeliveryFailed, OSError, smtplib.SMTPException) as error:
+        if isinstance(error, IntegrityError):
+            return JsonResponse(
+                {"detail": "Cette adresse e-mail est déjà associée à un compte."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return JsonResponse(
+            {"detail": "L’e-mail de validation n’a pas pu être envoyé. Réessayez plus tard."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    return JsonResponse(
+        {
+            "detail": "Un code de validation a été envoyé à votre adresse e-mail.",
+            "email": user.email,
+            "organization": organization.name,
+            "service_domain": profile.service_domain,
+            "membership_id": membership.pk,
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@require_POST
+@csrf_protect
+def verify_employee_email(request):
+    if _is_rate_limited(request, "employee-verify"):
+        return JsonResponse(
+            {"detail": "Trop de tentatives. Réessayez plus tard."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"detail": "Corps JSON invalide."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"detail": "Un objet JSON est attendu."}, status=400)
+    email = payload.get("email")
+    code = payload.get("code")
+    if not isinstance(email, str) or not isinstance(code, str) or len(code) != 6 or not code.isdigit():
+        return JsonResponse({"detail": "Adresse e-mail ou code invalide."}, status=400)
+
+    verification = EmailVerification.objects.select_related("user").filter(
+        user__email__iexact=email.strip().lower(),
+    ).first()
+    if verification is None or verification.expires_at <= timezone.now():
+        if verification is not None:
+            verification.user.delete()
+        return JsonResponse(
+            {"detail": "Le code est invalide ou expiré. Recommencez l’inscription."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if verification.attempts >= EMAIL_VERIFICATION_MAX_ATTEMPTS:
+        verification.user.delete()
+        return JsonResponse(
+            {"detail": "Limite de tentatives atteinte. Recommencez l’inscription."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    if not check_password(code, verification.code_hash):
+        verification.attempts += 1
+        verification.save(update_fields=["attempts"])
+        if verification.attempts >= EMAIL_VERIFICATION_MAX_ATTEMPTS:
+            verification.user.delete()
+            return JsonResponse(
+                {"detail": "Limite de tentatives atteinte. Recommencez l’inscription."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return JsonResponse(
+            {"detail": "Le code de validation est incorrect."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    user = verification.user
+    with transaction.atomic():
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+        OrganizationMembership.objects.filter(user=user).update(is_active=True)
+        verification.delete()
+        for membership in OrganizationMembership.objects.filter(
+            user=user, is_active=True
+        ).select_related("organization"):
+            ActivityLog.objects.create(
+                organization=membership.organization,
+                actor=user,
+                action="employee_registration",
+                object_type="auth.User",
+                object_id=str(user.pk),
+                summary="Validation e-mail et activation du compte employé",
+                ip_address=_client_ip(request),
+            )
+    login(request, user)
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    return JsonResponse({"user": ProfileSerializer(profile).data})
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def rotate_company_code(request):
+    organization = _active_organization(request)
+    membership = OrganizationMembership.objects.filter(
+        user=request.user, organization=organization, is_active=True,
+        role=OrganizationMembership.Role.ADMIN,
+    ).select_related("organization").first() if organization else None
+    if membership is None:
+        return Response(
+            {"detail": "Seul l’administrateur de la société peut gérer le mot clé."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    code = secrets.token_urlsafe(12)
+    membership.organization.enrollment_code_hash = make_password(code)
+    membership.organization.save(update_fields=["enrollment_code_hash"])
+    ActivityLog.objects.create(
+        organization=membership.organization,
+        actor=request.user,
+        action="company_enrollment_code_rotated",
+        object_type="dashboard.Organization",
+        object_id=str(membership.organization_id),
+        summary="Renouvellement du mot clé d’inscription employé",
+        ip_address=_client_ip(request),
+    )
+    response = Response({"enrollment_code": code})
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def team_progress(request):
+    organization = _active_organization(request)
+    membership = OrganizationMembership.objects.filter(
+        user=request.user, organization=organization, is_active=True,
+        role=OrganizationMembership.Role.ADMIN,
+    ).select_related("organization").first() if organization else None
+    if membership is None:
+        return Response(
+            {"detail": "Seul l’administrateur de la société peut consulter cette évolution."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    employees = OrganizationMembership.objects.filter(
+        organization=membership.organization,
+        is_active=True,
+    ).exclude(role=OrganizationMembership.Role.ADMIN).select_related(
+        "user", "user__profile"
+    )
+    results = []
+    for employee_membership in employees:
+        activities = ActivityLog.objects.filter(
+            organization=membership.organization,
+            actor=employee_membership.user,
+        )
+        modules = activities.values("object_type").annotate(
+            actions=Count("id"),
+            last_activity=Max("created_at"),
+        ).order_by("object_type")
+        results.append({
+            "first_name": employee_membership.user.first_name,
+            "last_name": employee_membership.user.last_name,
+            "email": employee_membership.user.email,
+            "job_title": employee_membership.user.profile.job_title,
+            "service_domain": employee_membership.user.profile.service_domain,
+            "modules": list(modules),
+        })
+    return Response({"employees": results})
 
 
 @require_POST
@@ -585,6 +964,9 @@ def current_user(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_kpis(request):
+    denied = _role_denied(request, {"admin", "director"})
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response(
@@ -597,6 +979,11 @@ def dashboard_kpis(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def accounting_trial_balance(request):
+    denied = _role_denied(
+        request, {"admin", "director", OrganizationMembership.Role.ACCOUNTANT}
+    )
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response(
@@ -661,6 +1048,9 @@ def accounting_trial_balance(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def reporting_summary(request):
+    denied = _role_denied(request, {"admin", "director"})
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response(
@@ -760,6 +1150,9 @@ def reporting_summary(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def reporting_trends(request):
+    denied = _role_denied(request, {"admin", "director"})
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response(
@@ -991,6 +1384,9 @@ def _active_organization(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_overview(request):
+    denied = _role_denied(request, {"admin", "director"})
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response(
@@ -1042,6 +1438,9 @@ def dashboard_overview(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def global_search(request):
+    denied = _role_denied(request, {"admin", "director"})
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response(
@@ -1115,6 +1514,13 @@ def _csv_safe_cell(value):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def data_export(request, resource):
+    resource_roles = {
+        "clients": {"admin", "director", "sales"},
+        "products": {"admin", "director", "storekeeper"},
+    }.get(resource, {"admin", "director"})
+    denied = _role_denied(request, resource_roles)
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response({"detail": "Aucun accès actif à une société."}, status=403)
@@ -1157,6 +1563,13 @@ def data_export(request, resource):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def data_import(request, resource):
+    resource_roles = {
+        "clients": {"admin", "director", "sales"},
+        "products": {"admin", "director", "storekeeper"},
+    }.get(resource, {"admin", "director"})
+    denied = _role_denied(request, resource_roles)
+    if denied:
+        return denied
     organization = _active_organization(request)
     if organization is None:
         return Response({"detail": "Aucun accès actif à une société."}, status=403)

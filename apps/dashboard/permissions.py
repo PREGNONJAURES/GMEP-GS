@@ -17,6 +17,7 @@ class OrganizationRolePermission(BasePermission):
     message = "Votre rôle ne permet pas cette opération."
 
     write_roles = {
+        "OrganizationViewSet": {"admin", "director"},
         "ClientViewSet": {"admin", "director", "sales"},
         "SalesOrderViewSet": {"admin", "director", "sales", "accountant"},
         "ProductViewSet": {"admin", "director", "storekeeper"},
@@ -45,15 +46,18 @@ class OrganizationRolePermission(BasePermission):
         "BillOfMaterialsViewSet": {"admin", "director", "storekeeper"},
         "ProductionOrderViewSet": {"admin", "director", "storekeeper"},
         "RecruitmentApplicationViewSet": {"admin", "director", "hr"},
+        "NotificationViewSet": {"admin", "director", "hr", "accountant", "storekeeper", "sales"},
+        "ActivityLogViewSet": {"admin", "director"},
     }
 
     def has_permission(self, request, view):
-        if request.method in SAFE_METHODS:
-            return True
-
         model_name = view.__class__.__name__
-        allowed_roles = self.write_roles.get(model_name, set())
-        if request.method == "DELETE":
+        allowed_roles = set(self.write_roles.get(model_name, set()))
+        if request.method in SAFE_METHODS:
+            allowed_roles.update({"admin", "director"})
+            if model_name == "EmployeeViewSet":
+                allowed_roles.add("accountant")
+        elif request.method == "DELETE":
             allowed_roles = {"admin"}
 
         organization_id = request.headers.get("X-Organization-ID")
@@ -61,8 +65,9 @@ class OrganizationRolePermission(BasePermission):
             user=request.user,
             is_active=True,
         )
-        if organization_id:
-            memberships = memberships.filter(organization_id=organization_id)
-        else:
-            memberships = memberships.order_by("joined_at")
-        return memberships.filter(role__in=allowed_roles).exists()
+        membership = (
+            memberships.filter(organization_id=organization_id).first()
+            if organization_id
+            else memberships.order_by("joined_at").first()
+        )
+        return membership is not None and membership.role in allowed_roles

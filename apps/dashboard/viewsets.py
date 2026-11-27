@@ -163,7 +163,11 @@ class OrganizationViewSet(
     viewsets.GenericViewSet,
 ):
     serializer_class = OrganizationSerializer
-    permission_classes = [IsAuthenticated, HasOrganizationMembership]
+    permission_classes = [
+        IsAuthenticated,
+        HasOrganizationMembership,
+        OrganizationRolePermission,
+    ]
 
     def get_queryset(self):
         return Organization.objects.filter(

@@ -6,7 +6,35 @@ import uuid
 
 
 class Organization(models.Model):
+    class Sector(models.TextChoices):
+        COMMERCE = "commerce", "Commerce"
+        ACCOUNTING = "accounting", "Comptabilité"
+        FINANCE = "finance", "Finance"
+        SERVICES = "services", "Services"
+        CONSULTING = "consulting", "Conseil"
+        IT = "it", "Informatique"
+        TELECOMMUNICATIONS = "telecommunications", "Télécommunications"
+        LOGISTICS = "logistics", "Logistique"
+        TRANSPORT = "transport", "Transport"
+        AGRICULTURE = "agriculture", "Agriculture"
+        AGRIFOOD = "agrifood", "Agroalimentaire"
+        LIVESTOCK = "livestock", "Élevage"
+        CONSTRUCTION = "construction", "BTP"
+        LIGHT_INDUSTRY = "light_industry", "Industrie légère"
+        ELECTRICITY = "electricity", "Électricité"
+        SOLAR_ENERGY = "solar_energy", "Énergie solaire"
+        REAL_ESTATE = "real_estate", "Immobilier"
+        HEALTH = "health", "Santé"
+        EDUCATION = "education", "Éducation"
+        CRAFTS = "crafts", "Artisanat"
+        EVENTS = "events", "Événementiel"
+        BEAUTY = "beauty", "Beauté"
+        OTHER = "other", "Autre"
+
     name = models.CharField(max_length=180)
+    sector = models.CharField(
+        max_length=32, choices=Sector.choices, blank=True, default=""
+    )
     legal_name = models.CharField(max_length=220, blank=True)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=40, blank=True)
@@ -16,6 +44,7 @@ class Organization(models.Model):
     tax_regime = models.CharField(max_length=80, blank=True)
     default_currency = models.CharField(max_length=3, default="XOF")
     default_language = models.CharField(max_length=10, default="fr")
+    enrollment_code_hash = models.CharField(max_length=128, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -61,7 +90,9 @@ class UserProfile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     phone = models.CharField(max_length=40, blank=True)
+    address = models.TextField(blank=True)
     job_title = models.CharField(max_length=120, blank=True)
+    service_domain = models.CharField(max_length=40, blank=True)
     preferred_language = models.CharField(max_length=10, default="fr")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -1019,3 +1050,15 @@ class TwoFactorCredential(models.Model):
 
     def __str__(self):
         return f"Authentification à deux facteurs de {self.user}"
+
+
+class EmailVerification(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_verification"
+    )
+    code_hash = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self):
+        return f"Validation e-mail de {self.user}"

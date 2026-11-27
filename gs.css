@@ -718,6 +718,39 @@ button:disabled {
     margin: -4px 0 8px;
 }
 
+.password-match-message {
+    margin: -6px 0 0;
+    font-size: .88rem;
+}
+
+.password-match-message[data-state="match"] {
+    color: #16794b;
+}
+
+.password-match-message[data-state="mismatch"] {
+    color: #b42318;
+}
+
+.sector-recommendations {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-soft);
+}
+
+.sector-recommendations h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+}
+
+.sector-recommendations ul {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    padding-left: 20px;
+    color: var(--muted);
+}
+
 .auth-form label {
     margin-top: 5px;
     color: var(--text);
@@ -732,6 +765,60 @@ button:disabled {
     padding: 11px 13px;
     border-radius: 9px;
     background: var(--surface-soft);
+}
+
+.password-input-wrapper {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.password-input-wrapper input {
+    width: 100%;
+    min-width: 0;
+    padding-right: 48px;
+}
+
+.password-visibility-toggle {
+    position: absolute;
+    top: 50%;
+    right: 7px;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.password-visibility-toggle:hover {
+    background: var(--border);
+    color: var(--text);
+}
+
+.password-visibility-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.password-visibility-toggle[aria-pressed="false"] .password-visibility-slash {
+    display: none;
+}
+
+.password-visibility-toggle:focus-visible {
+    outline: 3px solid rgb(83 109 254 / 35%);
+    outline-offset: 2px;
 }
 
 .auth-form input:focus,
