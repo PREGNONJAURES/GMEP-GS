@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f3f6fc">
+    <meta name="theme-color" content="#070b16">
     <title>GMEP GS — Gestion d’entreprise</title>
     <link rel="stylesheet" href="gs.css">
     <script>
@@ -11,9 +11,11 @@
             const savedTheme = localStorage.getItem("gmep-theme");
             if (savedTheme === "light" || savedTheme === "dark") {
                 document.documentElement.dataset.theme = savedTheme;
+            } else {
+                document.documentElement.dataset.theme = "dark";
             }
         } catch {
-            document.documentElement.dataset.theme = "light";
+            document.documentElement.dataset.theme = "dark";
         }
     </script>
 </head>
@@ -47,6 +49,18 @@
             <aside class="auth-visual">
                 <div class="auth-visual-orb auth-visual-orb-one" aria-hidden="true"></div>
                 <div class="auth-visual-orb auth-visual-orb-two" aria-hidden="true"></div>
+                <div class="visual-stack" aria-hidden="true">
+                    <div class="visual-card visual-card-back">
+                        <span class="visual-card-caption">VOTRE ACTIVITÉ</span>
+                        <span class="visual-card-line"></span>
+                        <span class="visual-card-line visual-card-line-short"></span>
+                    </div>
+                    <div class="visual-card visual-card-main">
+                        <div class="visual-card-top"><span><i></i> GMEP · EN DIRECT</span><b>↗</b></div>
+                        <div class="visual-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="visual-card-labels"><span>Finance</span><span>Opérations</span><span>Équipe</span></div>
+                    </div>
+                </div>
                 <div class="auth-visual-content">
                     <span class="auth-kicker">L’ERP qui avance avec vous</span>
                     <h1>Votre entreprise.<br><span>Une vision claire.</span></h1>

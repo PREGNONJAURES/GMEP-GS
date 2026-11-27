@@ -11,7 +11,7 @@ function setTheme(theme) {
     if (icon) icon.textContent = nextTheme === "dark" ? "☾" : "☀";
     document.querySelector("meta[name='theme-color']")?.setAttribute(
         "content",
-        selectedTheme === "dark" ? "#0b1020" : "#f3f6fc"
+        selectedTheme === "dark" ? "#070b16" : "#f1f6fc"
     );
     try {
         localStorage.setItem("gmep-theme", selectedTheme);
