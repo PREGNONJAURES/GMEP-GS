@@ -9,6 +9,14 @@ const dashboardMetrics = {
     notificationsCount: "notifications_count",
 };
 
+const homeDashboardMetrics = {
+    clientsCount: "homeClientsKpi",
+    productsCount: "homeProductsKpi",
+    ordersCount: "homeOrdersKpi",
+    employeesCount: "homeEmployeesKpi",
+    revenusCount: "homeRevenueKpi",
+};
+
 function formatDashboardValue(value) {
     if (value === null || value === undefined || value === "") {
         throw new Error("Une valeur du tableau de bord est manquante.");
@@ -53,6 +61,16 @@ async function loadDashboard() {
                 element,
                 value: field === "revenus" ? `${value} FCFA` : value,
             });
+            const homeMetricId = homeDashboardMetrics[elementId];
+            const homeMetric = homeMetricId
+                ? document.getElementById(homeMetricId)
+                : null;
+            if (homeMetric) {
+                updates.push({
+                    element: homeMetric,
+                    value: field === "revenus" ? `${value} FCFA` : value,
+                });
+            }
         }
 
         for (const { element, value } of updates) {
@@ -85,6 +103,10 @@ async function loadDashboard() {
             if (element) {
                 element.textContent = "—";
             }
+        }
+        for (const elementId of Object.values(homeDashboardMetrics)) {
+            const element = document.getElementById(elementId);
+            if (element) element.textContent = "—";
         }
 
         if (errorElement) {

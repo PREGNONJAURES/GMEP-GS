@@ -75,6 +75,20 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!event.target.closest(".toolbar-menu")) closeModuleMenu();
     });
 
+    document.querySelectorAll('a[href="#loginSection"]').forEach((link) => {
+        link.addEventListener("click", (event) => {
+            const loginSection = document.getElementById("loginSection");
+            if (!loginSection) return;
+            event.preventDefault();
+            loginSection.hidden = false;
+            loginSection.scrollIntoView({
+                behavior: reduceMotion ? "auto" : "smooth",
+                block: "start",
+            });
+            document.getElementById("email")?.focus({ preventScroll: true });
+        });
+    });
+
     const dashboard = document.getElementById("dashboardSection");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (dashboard && !reduceMotion && "IntersectionObserver" in window) {
@@ -92,7 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const welcome = document.getElementById("welcomeScreen");
     const continueButton = document.getElementById("welcomeContinue");
-    if (!welcome) return;
+    if (!welcome || document.getElementById("homeSection")) return;
     welcome.hidden = false;
     const main = document.querySelector("main");
     if (main) main.inert = true;

@@ -113,7 +113,11 @@ async function logout() {
     try {
         await apiRequest("/api/auth/logout/", { method: "POST" });
     } finally {
-    document.getElementById("loginSection")?.removeAttribute("hidden");
+    document.getElementById("loginSection")?.setAttribute("hidden", "");
+    document.getElementById("homeSection")?.removeAttribute("hidden");
+    document.querySelector(".toolbar-login")?.removeAttribute("hidden");
+    const brandLink = document.querySelector(".app-toolbar .brand-lockup");
+    if (brandLink) brandLink.href = "#homeSection";
     document.getElementById("dashboardSection")?.setAttribute("hidden", "");
     document.getElementById("logoutButton")?.setAttribute("hidden", "");
     document.getElementById("toolbarSearch")?.setAttribute("hidden", "");
@@ -137,6 +141,16 @@ async function logout() {
     showCompanyEnrollmentCode("");
     document.getElementById("teamProgressRows")?.replaceChildren();
     document.getElementById("securityHeading")?.closest("section")?.setAttribute("hidden", "");
+    for (const id of [
+        "homeClientsKpi",
+        "homeEmployeesKpi",
+        "homeProductsKpi",
+        "homeOrdersKpi",
+        "homeRevenueKpi",
+    ]) {
+        const metric = document.getElementById(id);
+        if (metric) metric.textContent = "—";
+    }
     const dashboardError = document.getElementById("dashboardError");
     const loginError = document.getElementById("loginError");
     if (dashboardError) {
@@ -147,6 +161,7 @@ async function logout() {
         loginError.textContent = "";
         loginError.hidden = true;
     }
+    window.scrollTo({ top: 0, behavior: "smooth" });
     }
 }
 
@@ -593,7 +608,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             } catch (error) {
                 if (error instanceof APIError && [401, 403].includes(error.status)) {
-                    document.getElementById("loginSection")?.removeAttribute("hidden");
                     return;
                 }
                 throw error;
@@ -607,6 +621,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollmentCode = "") {
     document.getElementById("loginSection")?.setAttribute("hidden", "");
+    document.getElementById("homeSection")?.setAttribute("hidden", "");
+    document.querySelector(".toolbar-login")?.setAttribute("hidden", "");
+    const brandLink = document.querySelector(".app-toolbar .brand-lockup");
+    if (brandLink) brandLink.href = "#dashboardSection";
     document.getElementById("registerSection")?.setAttribute("hidden", "");
     document.getElementById("registerToggle")?.setAttribute("hidden", "");
     document.getElementById("dashboardSection")?.removeAttribute("hidden");
@@ -632,6 +650,7 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
     void refreshMfaStatus();
     if (isManager) void loadLegalRuleSets();
     void loadErpModules(membership?.role || "", serviceDomain);
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function applyEmployeeModuleAccess(isManager, serviceDomain) {

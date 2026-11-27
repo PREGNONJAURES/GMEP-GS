@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#070b16">
-    <title>GMEP GS — Gestion d’entreprise</title>
+    <meta name="theme-color" content="#020c26">
+    <title>GMEP GS ERP — L'avenir de la gestion d'entreprise en Afrique</title>
     <link rel="stylesheet" href="gs.css">
     <script>
         try {
@@ -37,10 +37,11 @@
             <p>Activez JavaScript pour utiliser le tableau de bord.</p>
         </noscript>
         <header class="app-toolbar">
-            <a class="brand-lockup" href="#loginSection" aria-label="GMEP GS, accueil">
+            <a class="brand-lockup" href="#homeSection" aria-label="GMEP GS, accueil">
                 <span class="brand-mark" aria-hidden="true">G</span>
                 <span><strong>GMEP GS</strong><small>GESTION & PERFORMANCE</small></span>
             </a>
+            <a class="toolbar-login" href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a>
             <div class="toolbar-controls">
                 <div id="toolbarSearch" class="toolbar-search" hidden>
                     <label class="visually-hidden" for="globalSearch">Recherche globale</label>
@@ -78,7 +79,99 @@
                 </button>
             </div>
         </header>
-        <section id="loginSection" class="auth-layout" aria-labelledby="loginHeading">
+        <section id="homeSection" class="home-page" aria-labelledby="homeHeading">
+            <div class="home-hero">
+                <div class="hero-copy">
+                    <span class="hero-eyebrow"><i></i> L’ERP nouvelle génération · conçu pour l’Afrique</span>
+                    <h1 id="homeHeading">GMEP GS <span>ERP</span></h1>
+                    <p class="hero-subtitle">L'avenir de la gestion d'entreprise en Afrique</p>
+                    <p class="hero-description">Une plateforme ERP intelligente permettant de gérer les finances, les ressources humaines, les stocks, la production, la maintenance et l'ensemble des opérations d'une entreprise depuis une interface unique.</p>
+                    <div class="hero-actions">
+                        <a class="hero-button hero-button-primary" href="#homeModules">Découvrir les modules <span aria-hidden="true">↓</span></a>
+                        <a class="hero-button hero-button-secondary" href="#loginSection">Demander une démonstration <span aria-hidden="true">↗</span></a>
+                    </div>
+                    <div class="hero-proof"><span class="proof-avatars" aria-hidden="true"><i>G</i><i>+</i><i>∞</i></span><span>Un seul espace. Toute votre entreprise.</span></div>
+                </div>
+                <div class="core-stage" aria-label="GMEP GS Core, noyau central des modules ERP">
+                    <div class="core-orbit core-orbit-one" aria-hidden="true"></div>
+                    <div class="core-orbit core-orbit-two" aria-hidden="true"></div>
+                    <div class="core-orbit core-orbit-three" aria-hidden="true"></div>
+                    <div class="core-grid" aria-hidden="true"></div>
+                    <canvas id="coreCanvas" aria-hidden="true"></canvas>
+                    <div class="core-chip-fallback" aria-hidden="true"><span>G</span></div>
+                    <div class="core-label"><span class="core-status"><i></i> SYSTÈME OPÉRATIONNEL</span><strong>GMEP GS <span>CORE</span></strong><small>INTELLIGENCE · FLUIDITÉ · PERFORMANCE</small></div>
+                    <article class="module-float module-float-commerce" data-float-card>
+                        <span class="float-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                        </span><span><small>MODULE ERP</small><strong>Commerce</strong></span><b>↗</b>
+                    </article>
+                    <article class="module-float module-float-accounting" data-float-card>
+                        <span class="float-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h2m4 0h2m-8 4h8"/></svg>
+                        </span><span><small>MODULE ERP</small><strong>Comptabilité</strong></span><b>↗</b>
+                    </article>
+                    <article class="module-float module-float-finance" data-float-card>
+                        <span class="float-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 18 9 12l4 4 8-9"/><path d="M15 7h6v6"/></svg>
+                        </span><span><small>MODULE ERP</small><strong>Finance</strong></span><b>↗</b>
+                    </article>
+                    <span class="core-caption">UNE INTELLIGENCE. TOUTES VOS OPÉRATIONS.</span>
+                </div>
+                <a class="hero-scroll" href="#homeModules" aria-label="Découvrir la plateforme"><span></span></a>
+            </div>
+
+            <section id="homeModules" class="home-section home-overview" aria-labelledby="overviewHeading">
+                <div class="section-heading">
+                    <span class="section-eyebrow">VOTRE ENTREPRISE, EN TEMPS RÉEL</span>
+                    <h2 id="overviewHeading">Toute votre activité.<br><span>Une vision unifiée.</span></h2>
+                    <p>Les indicateurs essentiels réunis dans un espace clair, prêt à évoluer avec votre entreprise.</p>
+                </div>
+                <div class="home-kpis" aria-label="Indicateurs clés de l'entreprise">
+                    <article class="holo-kpi"><span class="kpi-icon" aria-hidden="true">◈</span><span class="kpi-label">Clients</span><strong id="homeClientsKpi">—</strong><small>relations actives</small></article>
+                    <article class="holo-kpi"><span class="kpi-icon" aria-hidden="true">✳</span><span class="kpi-label">Employés</span><strong id="homeEmployeesKpi">—</strong><small>talents réunis</small></article>
+                    <article class="holo-kpi"><span class="kpi-icon" aria-hidden="true">⬡</span><span class="kpi-label">Produits</span><strong id="homeProductsKpi">—</strong><small>références suivies</small></article>
+                    <article class="holo-kpi"><span class="kpi-icon" aria-hidden="true">⌁</span><span class="kpi-label">Commandes</span><strong id="homeOrdersKpi">—</strong><small>opérations suivies</small></article>
+                    <article class="holo-kpi holo-kpi-revenue"><span class="kpi-icon" aria-hidden="true">↗</span><span class="kpi-label">Chiffre d'affaires</span><strong id="homeRevenueKpi">—</strong><small>connectez-vous pour vos données</small></article>
+                </div>
+                <p class="kpi-footnote">Les indicateurs de votre société s’affichent après connexion.</p>
+            </section>
+
+            <section class="home-section home-ai" aria-labelledby="assistantHomeHeading">
+                <div class="ai-panel">
+                    <div class="ai-copy">
+                        <span class="section-eyebrow">INTELLIGENCE EMBARQUÉE</span>
+                        <h2 id="assistantHomeHeading">Assistant Intelligent <span>GMEP</span></h2>
+                        <p>Transformez vos données de gestion en pistes de réflexion. Un assistant conçu pour vous aider à mieux comprendre votre activité.</p>
+                        <ul class="ai-features">
+                            <li><i>↗</i> Analyse des ventes</li>
+                            <li><i>◌</i> Prévisions</li>
+                            <li><i>▤</i> Rapports automatiques</li>
+                            <li><i>✧</i> Recommandations métiers</li>
+                        </ul>
+                        <a class="ai-link" href="#loginSection">Explorer l’assistant <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div class="ai-visual">
+                        <div class="ai-window">
+                            <div class="ai-window-head"><span class="ai-orb-mark">✦</span><span><strong>GMEP INTELLIGENCE</strong><small>ANALYSE CONTEXTUELLE</small></span><i class="ai-live"><b></b> EN LIGNE</i></div>
+                            <div class="ai-insight"><small>APERÇU DE TENDANCE · EXEMPLE VISUEL</small><strong>Votre activité, en perspective.</strong><p>Visualisez les tendances et explorez les indicateurs de votre entreprise depuis votre espace sécurisé.</p><div class="ai-chart-wrap"><canvas id="overviewChart" role="img" aria-label="Graphique illustratif de tendance"></canvas></div><div class="chart-legend"><span><i></i> Activité</span><span>APERÇU ILLUSTRATIF</span></div></div>
+                            <div class="ai-prompt"><span>Posez une question sur votre activité…</span><b>↑</b></div>
+                        </div>
+                        <span class="ai-spark ai-spark-one" aria-hidden="true">✦</span><span class="ai-spark ai-spark-two" aria-hidden="true">✧</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="home-section home-solution" aria-labelledby="solutionHeading">
+                <div class="solution-orb" aria-hidden="true"></div>
+                <span class="section-eyebrow">GMEP GS ERP · UNE SOLUTION UNIFIÉE</span>
+                <h2 id="solutionHeading">La maîtrise de vos opérations,<br><span>au même endroit.</span></h2>
+                <p>Finance, ressources humaines, stocks, production, maintenance et pilotage : GMEP GS rassemble les briques essentielles de votre gestion dans un environnement cohérent, sécurisé et pensé pour accompagner les entreprises africaines.</p>
+                <div class="solution-tags"><span>FINANCES</span><i></i><span>RESSOURCES HUMAINES</span><i></i><span>OPÉRATIONS</span><i></i><span>ANALYSE</span></div>
+                <a class="hero-button hero-button-primary" href="#loginSection">Entrer dans votre espace <span aria-hidden="true">→</span></a>
+            </section>
+            <footer class="home-footer"><a class="brand-lockup" href="#homeSection"><span class="brand-mark" aria-hidden="true">G</span><span><strong>GMEP GS</strong><small>GESTION & PERFORMANCE</small></span></a><span>Une nouvelle perspective sur la gestion.</span><a href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a></footer>
+        </section>
+        <section id="loginSection" class="auth-layout" aria-labelledby="loginHeading" hidden>
             <aside class="auth-visual">
                 <div class="auth-visual-orb auth-visual-orb-one" aria-hidden="true"></div>
                 <div class="auth-visual-orb auth-visual-orb-two" aria-hidden="true"></div>
@@ -723,5 +816,6 @@
     <script src="api/dashboard/dashboard.js" defer></script>
     <script src="api/dashboard/legal-rules.js" defer></script>
     <script src="api/dashboard/modules.js" defer></script>
+    <script type="module" src="home-visuals.js"></script>
 </body>
 </html>
