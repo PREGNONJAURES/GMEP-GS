@@ -39,11 +39,44 @@
         <header class="app-toolbar">
             <a class="brand-lockup" href="#loginSection" aria-label="GMEP GS, accueil">
                 <span class="brand-mark" aria-hidden="true">G</span>
-                <span><strong>GMEP</strong><small>GESTION & PERFORMANCE</small></span>
+                <span><strong>GMEP GS</strong><small>GESTION & PERFORMANCE</small></span>
             </a>
-            <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activer le mode sombre">
-                <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Mode sombre</span>
-            </button>
+            <div class="toolbar-controls">
+                <div id="toolbarSearch" class="toolbar-search" hidden>
+                    <label class="visually-hidden" for="globalSearch">Recherche globale</label>
+                    <span class="toolbar-search-icon" aria-hidden="true">⌕</span>
+                    <input id="globalSearch" type="search" autocomplete="off" placeholder="Rechercher…" aria-label="Recherche globale">
+                    <ul id="searchResults" aria-live="polite"></ul>
+                </div>
+                <label class="visually-hidden" for="languageSelect">Langue</label>
+                <select id="languageSelect" class="language-select" aria-label="Langue">
+                    <option value="fr">FR</option>
+                    <option value="en">EN</option>
+                </select>
+                <div class="toolbar-menu">
+                    <button id="moduleMenuToggle" class="module-menu-toggle" type="button" aria-label="Afficher les modules" aria-expanded="false" aria-controls="moduleNavigation" hidden>
+                        <span></span><span></span><span></span>
+                    </button>
+                    <nav id="moduleNavigation" class="module-navigation" aria-label="Modules de gestion" hidden>
+                        <a href="#accountingSection">Comptabilité</a>
+                        <a href="#payrollSection">Paie</a>
+                        <a href="#taxSection">Fiscalité</a>
+                        <a href="#purchasesSection">Achats</a>
+                        <a href="#tendersSection">Appels d’offres</a>
+                        <a href="#bankingSection">Banque</a>
+                        <a href="#documentsSection">Documents</a>
+                        <a href="#dataExchangeSection">Imports / exports</a>
+                        <a href="#maintenanceSection">Maintenance</a>
+                        <a href="#legalRulesSection">Barèmes légaux</a>
+                        <a href="#productionSection">Production</a>
+                        <a href="#recruitmentSection">Recrutement</a>
+                        <a href="#reportingSection">Reporting</a>
+                    </nav>
+                </div>
+                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activer le mode clair">
+                    <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Mode sombre</span>
+                </button>
+            </div>
         </header>
         <section id="loginSection" class="auth-layout" aria-labelledby="loginHeading">
             <aside class="auth-visual">
@@ -73,7 +106,7 @@
             </aside>
             <div class="auth-content">
                 <div id="authHeading" class="auth-heading">
-                    <span class="auth-kicker">VOTRE ESPACE DE TRAVAIL</span>
+                    <span class="auth-kicker">SE CONNECTER</span>
                     <h2 id="loginHeading">Ravi de vous revoir</h2>
                     <p>Connectez-vous pour retrouver votre activité.</p>
                 </div>
@@ -346,9 +379,6 @@
                 <h2 id="employeeDomainHeading">Votre espace métier</h2>
                 <p id="employeeDomainDescription">Votre compte est limité au domaine de service sélectionné lors de l’inscription.</p>
             </section>
-            <label class="search-label" for="globalSearch">Recherche globale</label>
-            <input id="globalSearch" type="search" autocomplete="off" placeholder="Clients, produits, fournisseurs…">
-            <ul id="searchResults" aria-live="polite"></ul>
             <div class="dashboard">
                 <article class="module"><h2>Clients</h2><p id="clientsCount">—</p></article>
                 <article class="module"><h2>Produits</h2><p id="productsCount">—</p></article>
@@ -377,21 +407,6 @@
                     <ul id="activityList"></ul>
                 </article>
             </div>
-            <nav class="module-navigation" aria-label="Modules de gestion">
-                <a href="#accountingSection">Comptabilité</a>
-                <a href="#payrollSection">Paie</a>
-                <a href="#taxSection">Fiscalité</a>
-                <a href="#purchasesSection">Achats</a>
-                <a href="#tendersSection">Appels d’offres</a>
-                <a href="#bankingSection">Banque</a>
-                <a href="#documentsSection">Documents</a>
-                <a href="#dataExchangeSection">Imports / exports</a>
-                <a href="#maintenanceSection">Maintenance</a>
-                <a href="#legalRulesSection">Barèmes légaux</a>
-                <a href="#productionSection">Production</a>
-                <a href="#recruitmentSection">Recrutement</a>
-                <a href="#reportingSection">Reporting</a>
-            </nav>
             <section id="accountingSection" class="module" aria-labelledby="accountingHeading">
                 <h2 id="accountingHeading">Comptabilité</h2>
                 <p>Créez d’abord vos comptes et journaux. Les écritures brouillon doivent être équilibrées avant comptabilisation.</p>

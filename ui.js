@@ -25,8 +25,54 @@ document.addEventListener("DOMContentLoaded", () => {
     const currentTheme = root.dataset.theme === "dark" ? "dark" : "light";
     setTheme(currentTheme);
 
+    const languageSelect = document.getElementById("languageSelect");
+    const registrationLanguage = document.getElementById("preferredLanguage");
+    let currentLanguage = "fr";
+    try {
+        const savedLanguage = localStorage.getItem("gmep-language");
+        if (savedLanguage === "fr" || savedLanguage === "en") {
+            currentLanguage = savedLanguage;
+        }
+    } catch {
+        // The current selection still applies when storage is unavailable.
+    }
+    root.lang = currentLanguage;
+    if (languageSelect) languageSelect.value = currentLanguage;
+    if (registrationLanguage) registrationLanguage.value = currentLanguage;
+    languageSelect?.addEventListener("change", () => {
+        currentLanguage = languageSelect.value === "en" ? "en" : "fr";
+        root.lang = currentLanguage;
+        if (registrationLanguage) registrationLanguage.value = currentLanguage;
+        try {
+            localStorage.setItem("gmep-language", currentLanguage);
+        } catch {
+            // The current selection still applies when storage is unavailable.
+        }
+    });
+
     document.getElementById("themeToggle")?.addEventListener("click", () => {
         setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    });
+
+    const menuToggle = document.getElementById("moduleMenuToggle");
+    const moduleNavigation = document.getElementById("moduleNavigation");
+    const closeModuleMenu = () => {
+        if (moduleNavigation) moduleNavigation.hidden = true;
+        menuToggle?.setAttribute("aria-expanded", "false");
+    };
+    menuToggle?.addEventListener("click", () => {
+        const isExpanded = menuToggle.getAttribute("aria-expanded") === "true";
+        if (moduleNavigation) moduleNavigation.hidden = isExpanded;
+        menuToggle.setAttribute("aria-expanded", String(!isExpanded));
+    });
+    moduleNavigation?.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", closeModuleMenu);
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeModuleMenu();
+    });
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest(".toolbar-menu")) closeModuleMenu();
     });
 
     const dashboard = document.getElementById("dashboardSection");

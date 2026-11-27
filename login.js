@@ -116,6 +116,10 @@ async function logout() {
     document.getElementById("loginSection")?.removeAttribute("hidden");
     document.getElementById("dashboardSection")?.setAttribute("hidden", "");
     document.getElementById("logoutButton")?.setAttribute("hidden", "");
+    document.getElementById("toolbarSearch")?.setAttribute("hidden", "");
+    document.getElementById("moduleMenuToggle")?.setAttribute("hidden", "");
+    document.getElementById("moduleNavigation")?.setAttribute("hidden", "");
+    document.getElementById("moduleMenuToggle")?.setAttribute("aria-expanded", "false");
     document.getElementById("registerToggle")?.removeAttribute("hidden");
     document.getElementById("registerSection")?.setAttribute("hidden", "");
     document.getElementById("authRegisterPrompt")?.removeAttribute("hidden");
@@ -607,6 +611,7 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
     document.getElementById("registerToggle")?.setAttribute("hidden", "");
     document.getElementById("dashboardSection")?.removeAttribute("hidden");
     document.getElementById("logoutButton")?.removeAttribute("hidden");
+    document.getElementById("moduleMenuToggle")?.removeAttribute("hidden");
     document.getElementById("securityHeading")?.closest("section")?.removeAttribute("hidden");
     const organizationDisplay = document.getElementById("organizationNameDisplay");
     if (organizationDisplay) organizationDisplay.textContent = organizationName;
@@ -653,8 +658,8 @@ function applyEmployeeModuleAccess(isManager, serviceDomain) {
     }
 
     for (const selector of [
-        ".search-label", "#globalSearch", "#searchResults", "#dashboardSection > .dashboard",
-        "#dashboardSection > .dashboard-details", ".module-navigation",
+        "#toolbarSearch", "#dashboardSection > .dashboard",
+        "#dashboardSection > .dashboard-details",
     ]) {
         const element = document.querySelector(selector);
         if (element) element.hidden = !isManager;
