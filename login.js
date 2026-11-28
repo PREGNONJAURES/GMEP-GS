@@ -342,13 +342,11 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             await initializeCsrfToken();
             const profile = await apiRequest("/api/auth/me/");
-            const loaded = isOrganizationManager(profile) ? await loadDashboard() : true;
-            if (loaded) {
-                showAuthenticatedDashboard(
-                    profile.memberships?.[0]?.organization_name,
-                    profile
-                );
-            }
+            if (isOrganizationManager(profile)) await loadDashboard();
+            showAuthenticatedDashboard(
+                profile.memberships?.[0]?.organization_name,
+                profile
+            );
         } catch (error) {
             displayValidationErrors(mfaLoginError, error);
         }
@@ -461,13 +459,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             const profile = await apiRequest("/api/auth/me/");
-            const loaded = isOrganizationManager(profile) ? await loadDashboard() : true;
-            if (loaded) {
-                showAuthenticatedDashboard(
-                    profile.memberships?.[0]?.organization_name,
-                    profile
-                );
-            }
+            if (isOrganizationManager(profile)) await loadDashboard();
+            showAuthenticatedDashboard(
+                profile.memberships?.[0]?.organization_name,
+                profile
+            );
         } catch (error) {
             console.error("Erreur de connexion :", error);
             if (errorElement) {
@@ -599,15 +595,11 @@ document.addEventListener("DOMContentLoaded", () => {
         .then(async () => {
             try {
                 const profile = await apiRequest("/api/auth/me/");
-                const loaded = isOrganizationManager(profile)
-                    ? await loadDashboard()
-                    : true;
-                if (loaded) {
-                    showAuthenticatedDashboard(
-                        profile.memberships?.[0]?.organization_name,
-                        profile
-                    );
-                }
+                if (isOrganizationManager(profile)) await loadDashboard();
+                showAuthenticatedDashboard(
+                    profile.memberships?.[0]?.organization_name,
+                    profile
+                );
             } catch (error) {
                 if (error instanceof APIError && [401, 403].includes(error.status)) {
                     return;

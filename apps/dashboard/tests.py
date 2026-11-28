@@ -133,6 +133,16 @@ class AccountFlowTests(TestCase):
         self.assertTrue(self.client.session.get("_auth_user_id"))
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
 
+        self.client.logout()
+        self.csrf_token = self._get_csrf_token()
+        login_response = self._post(
+            "/api/auth/login/",
+            {"email": "owner@example.com", "password": "Secure-Password-491!"},
+        )
+        self.assertEqual(login_response.status_code, 200, login_response.content)
+        self.assertTrue(self.client.session.get("_auth_user_id"))
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+
     def test_small_business_registration_creates_admin_and_private_company_code(self):
         response = self._post(
             "/api/auth/register/small-business/",

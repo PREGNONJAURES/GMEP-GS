@@ -78,9 +78,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const showLoginPage = (updateHistory = false) => {
         const home = document.getElementById("homeSection");
+        const modules = document.getElementById("modulesSection");
         const login = document.getElementById("loginSection");
-        if (!home || !login) return;
+        if (!home || !modules || !login) return;
         home.hidden = true;
+        modules.hidden = true;
         login.hidden = false;
         document.body.classList.add("login-page-active");
         document.getElementById("toolbarLogin")?.setAttribute("hidden", "");
@@ -96,9 +98,11 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     const showHomePage = (updateHistory = false) => {
         const home = document.getElementById("homeSection");
+        const modules = document.getElementById("modulesSection");
         const login = document.getElementById("loginSection");
-        if (!home || !login) return;
+        if (!home || !modules || !login) return;
         login.hidden = true;
+        modules.hidden = true;
         home.hidden = false;
         document.body.classList.remove("login-page-active");
         document.getElementById("toolbarLogin")?.removeAttribute("hidden");
@@ -106,6 +110,23 @@ document.addEventListener("DOMContentLoaded", () => {
         if (brand) brand.href = "#homeSection";
         if (updateHistory && window.location.hash !== "#homeSection") {
             window.history.pushState({ page: "home" }, "", "#homeSection");
+        }
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    };
+    const showModulesPage = (updateHistory = false) => {
+        const home = document.getElementById("homeSection");
+        const modules = document.getElementById("modulesSection");
+        const login = document.getElementById("loginSection");
+        if (!home || !modules || !login) return;
+        home.hidden = true;
+        login.hidden = true;
+        modules.hidden = false;
+        document.body.classList.remove("login-page-active");
+        document.getElementById("toolbarLogin")?.removeAttribute("hidden");
+        const brand = document.querySelector(".app-toolbar .brand-lockup");
+        if (brand) brand.href = "#homeSection";
+        if (updateHistory && window.location.hash !== "#modulesSection") {
+            window.history.pushState({ page: "modules" }, "", "#modulesSection");
         }
         window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     };
@@ -118,18 +139,36 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     document.querySelectorAll('a[href="#homeSection"]').forEach((link) => {
         link.addEventListener("click", (event) => {
-            if (!document.body.classList.contains("login-page-active")) return;
+            const modulesPage = document.getElementById("modulesSection");
+            if (
+                !document.body.classList.contains("login-page-active")
+                && modulesPage?.hidden !== false
+            ) return;
             event.preventDefault();
             showHomePage(true);
         });
     });
+    document.querySelectorAll('a[href="#modulesSection"]').forEach((link) => {
+        link.addEventListener("click", (event) => {
+            event.preventDefault();
+            showModulesPage(true);
+        });
+    });
     const syncPageWithLocation = () => {
         if (window.location.hash === "#loginSection") showLoginPage();
-        else if (document.body.classList.contains("login-page-active")) showHomePage();
+        else if (window.location.hash === "#modulesSection") showModulesPage();
+        else if (
+            window.location.hash === "#homeSection"
+            && (
+                document.body.classList.contains("login-page-active")
+                || document.getElementById("modulesSection")?.hidden === false
+            )
+        ) showHomePage();
     };
     window.addEventListener("popstate", syncPageWithLocation);
     window.addEventListener("hashchange", syncPageWithLocation);
     if (window.location.hash === "#loginSection") showLoginPage();
+    else if (window.location.hash === "#modulesSection") showModulesPage();
 
     const dashboard = document.getElementById("dashboardSection");
     if (dashboard && !reduceMotion && "IntersectionObserver" in window) {

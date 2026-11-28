@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#020c26">
-    <title>GMEP GS ERP — L'avenir de la gestion d'entreprise en Afrique</title>
+    <title>GMEP GS — L'avenir de la gestion d'entreprise en Afrique</title>
     <link rel="stylesheet" href="gs.css">
     <script>
         try {
@@ -48,11 +48,6 @@
                     <input id="globalSearch" type="search" autocomplete="off" placeholder="Rechercher…" aria-label="Recherche globale">
                     <ul id="searchResults" aria-live="polite"></ul>
                 </div>
-                <label class="visually-hidden" for="languageSelect">Langue</label>
-                <select id="languageSelect" class="language-select" aria-label="Langue">
-                    <option value="fr">FR</option>
-                    <option value="en">EN</option>
-                </select>
                 <div class="toolbar-menu">
                     <button id="moduleMenuToggle" class="module-menu-toggle" type="button" aria-label="Afficher les modules" aria-expanded="false" aria-controls="moduleNavigation" hidden>
                         <span></span><span></span><span></span>
@@ -73,22 +68,29 @@
                         <a href="#reportingSection">Reporting</a>
                     </nav>
                 </div>
-                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activer le mode clair">
-                    <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Mode sombre</span>
-                </button>
-                <a id="toolbarLogin" class="toolbar-login" href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a>
+                <div class="toolbar-access-controls">
+                    <label class="visually-hidden" for="languageSelect">Langue</label>
+                    <select id="languageSelect" class="language-select" aria-label="Langue">
+                        <option value="fr">FR</option>
+                        <option value="en">EN</option>
+                    </select>
+                    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activer le mode clair">
+                        <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Mode sombre</span>
+                    </button>
+                    <a id="toolbarLogin" class="toolbar-login" href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a>
+                </div>
             </div>
         </header>
         <section id="homeSection" class="home-page" aria-labelledby="homeHeading">
             <div class="home-hero">
                 <div class="core-stage">
                     <div class="hero-copy">
-                        <span class="hero-eyebrow"><i></i> L’ERP nouvelle génération · conçu pour l’Afrique</span>
+                        <span class="hero-eyebrow"><i></i> La gestion nouvelle génération · conçue pour l’Afrique</span>
                         <h1 id="homeHeading">GMEP GS</h1>
                         <p class="hero-subtitle">L'avenir de la gestion d'entreprise en Afrique</p>
                         <p class="hero-description">Une plateforme intelligente pour piloter les finances, les ressources humaines, les stocks, la production et toute votre activité depuis un espace unique.</p>
                         <div class="hero-actions">
-                            <a class="hero-button hero-button-primary" href="#homeModules">Découvrir les modules <span aria-hidden="true">↓</span></a>
+                            <a class="hero-button hero-button-primary" href="#modulesSection">Découvrir les modules <span aria-hidden="true">→</span></a>
                             <a class="hero-button hero-button-secondary" href="#loginSection">Demander une démonstration <span aria-hidden="true">↗</span></a>
                         </div>
                         <div class="hero-proof"><span class="proof-avatars" aria-hidden="true"><i>G</i><i>+</i><i>∞</i></span><span>Un seul espace. Toute votre entreprise.</span></div>
@@ -103,17 +105,17 @@
                     <article class="module-float module-float-commerce" data-float-card>
                         <span class="float-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-                        </span><span><small>MODULE ERP</small><strong>Commerce</strong></span><b>↗</b>
+                        </span><span><small>MODULE GMEP GS</small><strong>Commerce</strong></span><b>↗</b>
                     </article>
                     <article class="module-float module-float-accounting" data-float-card>
                         <span class="float-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h2m4 0h2m-8 4h8"/></svg>
-                        </span><span><small>MODULE ERP</small><strong>Comptabilité</strong></span><b>↗</b>
+                        </span><span><small>MODULE GMEP GS</small><strong>Comptabilité</strong></span><b>↗</b>
                     </article>
                     <article class="module-float module-float-finance" data-float-card>
                         <span class="float-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M3 18 9 12l4 4 8-9"/><path d="M15 7h6v6"/></svg>
-                        </span><span><small>MODULE ERP</small><strong>Finance</strong></span><b>↗</b>
+                        </span><span><small>MODULE GMEP GS</small><strong>Finance</strong></span><b>↗</b>
                     </article>
                     <span class="core-caption">UNE INTELLIGENCE. TOUTES VOS OPÉRATIONS.</span>
                 </div>
@@ -163,13 +165,67 @@
 
             <section class="home-section home-solution" aria-labelledby="solutionHeading">
                 <div class="solution-orb" aria-hidden="true"></div>
-                <span class="section-eyebrow">GMEP GS ERP · UNE SOLUTION UNIFIÉE</span>
+                <span class="section-eyebrow">GMEP GS · UNE SOLUTION UNIFIÉE</span>
                 <h2 id="solutionHeading">La maîtrise de vos opérations,<br><span>au même endroit.</span></h2>
                 <p>Finance, ressources humaines, stocks, production, maintenance et pilotage : GMEP GS rassemble les briques essentielles de votre gestion dans un environnement cohérent, sécurisé et pensé pour accompagner les entreprises africaines.</p>
                 <div class="solution-tags"><span>FINANCES</span><i></i><span>RESSOURCES HUMAINES</span><i></i><span>OPÉRATIONS</span><i></i><span>ANALYSE</span></div>
                 <a class="hero-button hero-button-primary" href="#loginSection">Entrer dans votre espace <span aria-hidden="true">→</span></a>
             </section>
             <footer class="home-footer"><a class="brand-lockup" href="#homeSection"><span class="brand-mark" aria-hidden="true">G</span><span><strong>GMEP GS</strong><small>GESTION & PERFORMANCE</small></span></a><span>Une nouvelle perspective sur la gestion.</span></footer>
+        </section>
+        <section id="modulesSection" class="modules-page" aria-labelledby="modulesHeading" hidden>
+            <a class="modules-back-link" href="#homeSection"><span aria-hidden="true">←</span> Retour à l’accueil</a>
+            <header class="modules-page-heading">
+                <span class="section-eyebrow">UN ESPACE POUR CHAQUE ENJEU</span>
+                <h1 id="modulesHeading">Les modules <span>GMEP GS</span></h1>
+                <p>Découvrez les outils réunis dans GMEP GS pour piloter vos activités, vos équipes et vos opérations au même endroit.</p>
+            </header>
+            <div class="module-catalog">
+                <section class="module-catalog-group" aria-labelledby="catalogPilotageHeading">
+                    <div class="module-catalog-group-heading"><span>01</span><h2 id="catalogPilotageHeading">Pilotage & commerce</h2></div>
+                    <div class="module-catalog-grid">
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">◈</span><small>VENTES</small><h3>Commerce & clients</h3><p>Centralisez les clients, les produits et le suivi des ventes.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⌁</span><small>OPÉRATIONS</small><h3>Commandes</h3><p>Suivez les commandes et les opérations commerciales.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⬡</span><small>INVENTAIRE</small><h3>Stocks & produits</h3><p>Suivez les références, les mouvements et les alertes de stock.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">↗</span><small>ANALYSE</small><h3>Reporting & indicateurs</h3><p>Consultez les indicateurs, tendances mensuelles et projections.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">✦</span><small>ASSISTANCE</small><h3>Assistant intelligent</h3><p>Interrogez les indicateurs internes de votre société.</p></article>
+                    </div>
+                </section>
+                <section class="module-catalog-group" aria-labelledby="catalogFinanceHeading">
+                    <div class="module-catalog-group-heading"><span>02</span><h2 id="catalogFinanceHeading">Finance & conformité</h2></div>
+                    <div class="module-catalog-grid">
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">▤</span><small>COMPTABILITÉ</small><h3>Comptabilité générale</h3><p>Gérez les comptes, journaux et écritures comptables équilibrées.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">◉</span><small>TRÉSORERIE</small><h3>Banque & rapprochement</h3><p>Importez les relevés bancaires et rapprochez les opérations manuellement.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">▥</span><small>RESSOURCES</small><h3>Paie</h3><p>Préparez les paies à partir des barèmes configurés et vérifiés.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">◇</span><small>CONFORMITÉ</small><h3>Fiscalité & barèmes légaux</h3><p>Configurez les règles locales avec leurs dates et références officielles.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⇄</span><small>APPROVISIONNEMENT</small><h3>Achats & fournisseurs</h3><p>Suivez les demandes, approbations, commandes et réceptions d’achat.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⌕</span><small>CONSULTATIONS</small><h3>Appels d’offres</h3><p>Organisez les consultations et suivez leur traitement en interne.</p></article>
+                    </div>
+                </section>
+                <section class="module-catalog-group" aria-labelledby="catalogOperationsHeading">
+                    <div class="module-catalog-group-heading"><span>03</span><h2 id="catalogOperationsHeading">Équipes & opérations</h2></div>
+                    <div class="module-catalog-grid">
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">✳</span><small>ÉQUIPE</small><h3>Ressources humaines</h3><p>Gérez les employés, les rôles et les accès par domaine de service.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">＋</span><small>TALENTS</small><h3>Recrutement</h3><p>Suivez les candidatures, entretiens, offres et embauches.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⚙</span><small>ATELIER</small><h3>Production</h3><p>Gérez les nomenclatures et les ordres de fabrication liés aux stocks.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⟳</span><small>ÉQUIPEMENTS</small><h3>Maintenance</h3><p>Suivez les équipements et les interventions de maintenance.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">▧</span><small>DOCUMENTS</small><h3>Documents & échanges</h3><p>Accédez aux documents privés et aux imports ou exports de données.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">☷</span><small>COLLABORATION</small><h3>Tâches & notifications</h3><p>Retrouvez les tâches, notifications et activités récentes de votre espace.</p></article>
+                    </div>
+                </section>
+                <section class="module-catalog-group" aria-labelledby="catalogSecurityHeading">
+                    <div class="module-catalog-group-heading"><span>04</span><h2 id="catalogSecurityHeading">Organisation & sécurité</h2></div>
+                    <div class="module-catalog-grid">
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⌖</span><small>ORGANISATION</small><h3>Sociétés & équipe</h3><p>Administrez votre société, les accès et le suivi des équipes.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">◷</span><small>ACTIVITÉ</small><h3>Calendrier & activité</h3><p>Consultez les événements et l’historique des opérations suivies.</p></article>
+                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⛨</span><small>PROTECTION</small><h3>Sécurité du compte</h3><p>Configurez la double authentification et gérez les codes de secours.</p></article>
+                    </div>
+                </section>
+            </div>
+            <div class="modules-page-cta">
+                <div><span class="section-eyebrow">PRÊT À COMMENCER ?</span><h2>Retrouvez vos activités dans un seul espace.</h2></div>
+                <a class="hero-button hero-button-primary" href="#loginSection">Se connecter <span aria-hidden="true">→</span></a>
+            </div>
         </section>
         <section id="loginSection" class="auth-layout login-page" aria-labelledby="loginHeading" hidden>
             <a class="login-home-link" href="#homeSection"><span aria-hidden="true">←</span> Retour à l’accueil GMEP GS</a>
@@ -189,7 +245,7 @@
                     </div>
                 </div>
                 <div class="auth-visual-content">
-                    <span class="auth-kicker">L’ERP qui avance avec vous</span>
+                    <span class="auth-kicker">La gestion qui avance avec vous</span>
                     <h1>Votre entreprise.<br><span>Une vision claire.</span></h1>
                     <p>Pilotez vos opérations, vos finances et vos équipes depuis un espace unique.</p>
                     <div class="auth-feature"><span aria-hidden="true">✦</span><span>Une gestion centralisée et intuitive</span></div>
