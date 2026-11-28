@@ -3974,3 +3974,348 @@ main {
         align-items: flex-start;
     }
 }
+
+.auth-layout {
+    grid-template-columns: minmax(0, 1.08fr) minmax(420px, .92fr);
+    min-height: min(790px, calc(100svh - 126px));
+    overflow: visible;
+    border-color: rgb(93 179 255 / 22%);
+    border-radius: 28px;
+    background: linear-gradient(135deg, rgb(9 20 42 / 92%), rgb(7 15 32 / 96%));
+    box-shadow: 0 32px 90px rgb(0 0 0 / 38%), 0 0 60px rgb(0 128 255 / 8%);
+}
+
+.auth-visual {
+    min-height: 700px;
+    padding: clamp(36px, 5vw, 72px);
+    background:
+        radial-gradient(ellipse at 75% 26%, rgb(0 151 255 / 30%), transparent 34%),
+        radial-gradient(ellipse at 12% 89%, rgb(122 92 255 / 17%), transparent 38%),
+        linear-gradient(145deg, #071329, #0a1e3a 58%, #101a3c);
+}
+
+.auth-visual-content h1 {
+    max-width: 540px;
+    font-size: clamp(2.4rem, 4.5vw, 4.1rem);
+}
+
+.auth-visual-content h1 span,
+.auth-visual .auth-kicker,
+.auth-visual-footer span {
+    color: #71d5ff;
+}
+
+.auth-content {
+    min-width: 0;
+    padding: clamp(48px, 5vw, 76px);
+    color: #e8f3ff;
+}
+
+.auth-heading,
+.auth-card,
+.auth-legal {
+    width: min(100%, 480px);
+}
+
+.auth-heading {
+    margin-bottom: 22px;
+}
+
+.auth-heading h2 {
+    color: #f2f8ff;
+    font-size: clamp(1.8rem, 3vw, 2.45rem);
+}
+
+.auth-heading p,
+.form-intro,
+.auth-legal {
+    color: #9db4ce;
+}
+
+.auth-card {
+    max-height: min(68svh, 680px);
+    overflow: auto;
+    padding: clamp(20px, 2.7vw, 30px);
+    border-color: rgb(93 179 255 / 20%);
+    border-radius: 20px;
+    background: linear-gradient(145deg, rgb(13 29 53 / 90%), rgb(8 19 38 / 94%));
+    box-shadow: 0 22px 54px rgb(0 0 0 / 24%), inset 0 1px rgb(255 255 255 / 4%);
+    scrollbar-color: #285d90 transparent;
+    scrollbar-width: thin;
+}
+
+.auth-card h2,
+.auth-card h3 {
+    color: #edf7ff;
+}
+
+.auth-form label {
+    color: #c8d9ea;
+}
+
+.auth-form input,
+.auth-form textarea,
+.auth-form select {
+    border-color: rgb(113 163 212 / 24%);
+    border-radius: 11px;
+    background: rgb(4 14 29 / 74%);
+    color: #edf7ff;
+}
+
+.auth-form input::placeholder,
+.auth-form textarea::placeholder {
+    color: #70869f;
+}
+
+.auth-form input:focus,
+.auth-form textarea:focus,
+.auth-form select:focus {
+    border-color: #39bfff;
+    box-shadow: 0 0 0 3px rgb(0 191 255 / 12%), 0 0 24px rgb(0 166 255 / 12%);
+}
+
+.primary-button,
+.auth-card button:not(.text-button):not(.password-visibility-toggle) {
+    border-radius: 11px;
+    background: linear-gradient(105deg, #078fe9, #2168e7 65%, #6257ec);
+    box-shadow: 0 10px 24px rgb(0 114 225 / 24%), inset 0 1px rgb(255 255 255 / 24%);
+}
+
+.auth-card .text-button {
+    color: #69caff;
+}
+
+.auth-card .text-button:hover {
+    color: #a7e6ff;
+}
+
+.auth-register-prompt {
+    border-color: rgb(113 163 212 / 17%);
+    color: #9db4ce;
+}
+
+.auth-legal {
+    color: #8199b3;
+}
+
+.register-panel {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+}
+
+.register-panel .back-button,
+.registration-form .registration-choice-back {
+    color: #78ccff;
+}
+
+#registrationChoices {
+    gap: 12px;
+}
+
+#registrationChoices .form-intro {
+    margin-bottom: 8px;
+}
+
+#registrationChoices button.primary-button {
+    justify-content: flex-start;
+    min-height: 66px;
+    margin-top: 0;
+    padding: 14px 18px;
+    border: 1px solid rgb(104 185 255 / 26%);
+    background: linear-gradient(115deg, rgb(17 57 99 / 82%), rgb(17 35 71 / 90%));
+    box-shadow: inset 0 1px rgb(255 255 255 / 5%);
+    text-align: left;
+}
+
+#registrationChoices button.primary-button:hover {
+    border-color: rgb(69 194 255 / 65%);
+    background: linear-gradient(115deg, rgb(19 80 133 / 90%), rgb(31 47 99 / 96%));
+    box-shadow: 0 0 24px rgb(0 162 255 / 14%), inset 0 1px rgb(255 255 255 / 7%);
+}
+
+#registrationChoices #employeeToggle {
+    justify-self: start;
+    margin-top: 2px;
+}
+
+.registration-form fieldset {
+    border-color: rgb(113 163 212 / 20%);
+    border-radius: 14px;
+    background: rgb(5 16 32 / 58%);
+}
+
+.registration-form legend {
+    color: #6bcaff;
+}
+
+.sector-recommendations {
+    border-color: rgb(89 184 255 / 25%);
+    border-radius: 13px;
+    background: rgb(9 29 51 / 76%);
+}
+
+.login-home-link {
+    color: #b6d6f2;
+}
+
+#dashboardSection:not([hidden]) {
+    display: block;
+    min-height: 65vh;
+    padding: clamp(18px, 3vw, 38px);
+    border: 1px solid rgb(91 171 237 / 17%);
+    border-radius: 26px;
+    background:
+        radial-gradient(ellipse at 95% 0%, rgb(0 152 255 / 9%), transparent 34rem),
+        linear-gradient(145deg, rgb(8 19 39 / 82%), rgb(5 13 29 / 88%));
+    box-shadow: 0 28px 80px rgb(0 0 0 / 24%), inset 0 1px rgb(255 255 255 / 3%);
+}
+
+#dashboardSection .page-heading {
+    position: relative;
+    margin-bottom: 28px;
+    padding: 0 0 22px;
+    border-bottom: 1px solid rgb(116 169 220 / 17%);
+}
+
+#dashboardSection .page-heading h1 {
+    margin: 0;
+    color: #edf7ff;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+}
+
+#dashboardSection .page-heading p {
+    margin: 5px 0 0;
+    color: #9bb4ce;
+}
+
+#logoutButton {
+    min-height: 42px;
+    border: 1px solid rgb(109 179 238 / 30%);
+    border-radius: 11px;
+    background: rgb(14 35 62 / 80%);
+}
+
+#dashboardSection .module {
+    border-color: rgb(91 171 237 / 17%);
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgb(13 29 51 / 92%), rgb(7 17 34 / 96%));
+    box-shadow: 0 16px 38px rgb(0 0 0 / 19%), inset 0 1px rgb(255 255 255 / 3%);
+}
+
+#dashboardSection .module:hover {
+    border-color: rgb(66 183 255 / 46%);
+    box-shadow: 0 20px 46px rgb(0 0 0 / 27%), 0 0 26px rgb(0 145 255 / 9%);
+}
+
+#dashboardSection .dashboard > .module {
+    min-height: 132px;
+    padding: 23px;
+}
+
+#dashboardSection .dashboard > .module h2 {
+    color: #a9c5df;
+    font-size: .9rem;
+    font-weight: 650;
+}
+
+#dashboardSection .dashboard .module > p:not([role]) {
+    color: #73d5ff;
+    font-size: clamp(1.9rem, 3vw, 2.5rem);
+    text-shadow: 0 0 24px rgb(0 176 255 / 19%);
+}
+
+#dashboardSection .dashboard-details {
+    gap: 18px;
+}
+
+#dashboardSection .module form {
+    gap: 11px;
+}
+
+#dashboardSection .module input,
+#dashboardSection .module select,
+#dashboardSection .module textarea {
+    border-color: rgb(113 163 212 / 23%);
+    border-radius: 10px;
+    background: rgb(4 14 29 / 72%);
+}
+
+#dashboardSection .module button {
+    border-radius: 10px;
+}
+
+#dashboardSection .table-wrap {
+    border-color: rgb(113 163 212 / 18%);
+    border-radius: 13px;
+    background: rgb(5 16 32 / 70%);
+}
+
+#dashboardSection .table-wrap th {
+    background: rgb(19 42 70 / 82%);
+}
+
+@media (max-width: 900px) {
+    .auth-layout {
+        grid-template-columns: minmax(0, .9fr) minmax(360px, 1fr);
+    }
+
+    .auth-content {
+        padding: 54px 30px;
+    }
+}
+
+@media (max-width: 760px) {
+    .auth-layout {
+        display: block;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .auth-visual {
+        display: none;
+    }
+
+    .auth-content {
+        padding: 66px clamp(16px, 5vw, 30px) 28px;
+    }
+
+    .auth-card {
+        max-height: none;
+        overflow: visible;
+    }
+}
+
+@media (max-width: 700px) {
+    #dashboardSection:not([hidden]) {
+        padding: 18px 14px;
+        border-radius: 20px;
+    }
+
+    #dashboardSection .page-heading {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 520px) {
+    .auth-content {
+        padding-right: 13px;
+        padding-left: 13px;
+    }
+
+    .auth-card {
+        padding: 20px 16px;
+    }
+
+    .registration-form .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .registration-form .form-grid label + label {
+        margin-top: 8px;
+    }
+
+    #dashboardSection .page-heading {
+        flex-direction: column;
+    }
+}
