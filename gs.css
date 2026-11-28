@@ -1388,18 +1388,6 @@ main {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.home-footer-login {
-    color: #a9c5e1;
-    font-size: .72rem;
-    font-weight: 650;
-    text-decoration: none;
-    transition: color .2s ease;
-}
-
-.home-footer-login:hover {
-    color: #62dfff;
-}
-
 @media (max-width: 760px) {
     main,
     .login-page-active main {
@@ -2339,8 +2327,7 @@ a:focus-visible {
     transition: color .2s ease;
 }
 
-.toolbar-login:hover,
-.home-footer > a:last-child:hover {
+.toolbar-login:hover {
     color: #62dfff;
 }
 
@@ -3819,18 +3806,6 @@ main {
 .login-home-link:hover {
     color: #64d5ff;
     transform: translateX(-3px);
-}
-
-.home-footer-login {
-    color: #a9c5e1;
-    font-size: .72rem;
-    font-weight: 650;
-    text-decoration: none;
-    transition: color .2s ease;
-}
-
-.home-footer-login:hover {
-    color: #62dfff;
 }
 
 @keyframes login-page-enter {
