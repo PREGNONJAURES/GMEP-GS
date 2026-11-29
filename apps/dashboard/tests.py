@@ -151,6 +151,12 @@ class AccountFlowTests(TestCase):
             {"email": "owner@example.com", "password": "Secure-Password-491!"},
         )
         self.assertEqual(login_response.status_code, 200, login_response.content)
+        login_profile = login_response.json()["user"]
+        self.assertEqual(login_profile["memberships"][0]["role"], "admin")
+        self.assertEqual(
+            login_profile["memberships"][0]["organization_name"],
+            "Société Exemple",
+        )
         self.assertTrue(self.client.session.get("_auth_user_id"))
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
 
@@ -1165,6 +1171,10 @@ class FinanceAndMFATests(TestCase):
         code = _totp(secret, int(time.time() // 30))
         verification = self._post("/api/auth/mfa/verify/", {"otp": code})
         self.assertEqual(verification.status_code, 200, verification.content)
+        self.assertEqual(
+            verification.json()["user"]["memberships"][0]["role"],
+            "admin",
+        )
         self.csrf_token = self.client.get("/api/auth/csrf/").json()["csrfToken"]
         replay = self._post("/api/auth/mfa/verify/", {"otp": code})
         self.assertEqual(replay.status_code, 401)

@@ -336,12 +336,15 @@ document.addEventListener("DOMContentLoaded", () => {
             mfaLoginError.textContent = "";
         }
         try {
-            await apiRequest("/api/auth/mfa/verify/", {
+            const session = await apiRequest("/api/auth/mfa/verify/", {
                 method: "POST",
                 body: JSON.stringify({ otp: new FormData(mfaForm).get("otp") }),
             });
             await initializeCsrfToken();
-            const profile = await apiRequest("/api/auth/me/");
+            const profile = session.user;
+            if (!profile || !Array.isArray(profile.memberships)) {
+                throw new Error("Le serveur n’a pas renvoyé le profil de connexion.");
+            }
             if (isOrganizationManager(profile)) await loadDashboard();
             showAuthenticatedDashboard(
                 profile.memberships?.[0]?.organization_name,
@@ -458,7 +461,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("loginOtp")?.focus();
                 return;
             }
-            const profile = await apiRequest("/api/auth/me/");
+            const profile = session.user;
+            if (!profile || !Array.isArray(profile.memberships)) {
+                throw new Error("Le serveur n’a pas renvoyé le profil de connexion.");
+            }
             if (isOrganizationManager(profile)) await loadDashboard();
             showAuthenticatedDashboard(
                 profile.memberships?.[0]?.organization_name,
