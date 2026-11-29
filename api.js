@@ -120,6 +120,15 @@ function firstValidationMessage(data) {
 }
 
 async function initializeCsrfToken() {
+    const csrfCookie = document.cookie
+        .split(";")
+        .map((cookie) => cookie.trim())
+        .find((cookie) => cookie.startsWith("csrftoken="));
+    if (csrfCookie) {
+        csrfToken = csrfCookie.slice("csrftoken=".length);
+        if (csrfToken) return;
+    }
+
     const response = await fetch(`${API_BASE_URL}/api/auth/csrf/`, {
         credentials: "same-origin",
         headers: { Accept: "application/json" },

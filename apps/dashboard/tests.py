@@ -66,6 +66,21 @@ class AccountFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.json()["csrfToken"]
 
+    def test_home_page_sets_csrf_cookie_for_api_requests(self):
+        client = DjangoClient(enforce_csrf_checks=True)
+        home = client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn("csrftoken", client.cookies)
+
+        response = client.post(
+            "/api/auth/login/",
+            data=json.dumps({"email": "owner@example.com", "password": "invalid"}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value,
+        )
+        self.assertEqual(response.status_code, 401, response.content)
+        self.assertEqual(response.json()["detail"], "Identifiants invalides.")
+
     def _post(self, path, payload, csrf_token=None):
         return self.client.post(
             path,
