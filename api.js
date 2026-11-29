@@ -62,10 +62,15 @@ class APIError extends Error {
 async function readJsonResponse(response) {
     let data = {};
     if (response.status !== 204) {
+        const body = await response.text();
         try {
-            data = await response.json();
+            data = body ? JSON.parse(body) : {};
         } catch {
-            throw new Error("Le serveur a renvoyé une réponse illisible.");
+            const message = response.ok
+                ? `Le serveur a renvoyé un format inattendu (HTTP ${response.status}).`
+                : `Le serveur a renvoyé une erreur non JSON (HTTP ${response.status}).`;
+            if (!response.ok) throw new APIError(message, response.status);
+            throw new Error(message);
         }
     }
 
@@ -79,6 +84,15 @@ async function readJsonResponse(response) {
         );
     }
     return data;
+}
+
+async function isCsrfFailure(response) {
+    if (response.status !== 403) return false;
+    try {
+        return (await response.clone().json()).code === "csrf_failed";
+    } catch {
+        return false;
+    }
 }
 
 function firstValidationMessage(data) {
@@ -125,17 +139,27 @@ async function apiRequest(path, options = {}) {
         headers.set("X-CSRFToken", csrfToken);
     }
 
-    let response;
-    try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
-            ...options,
-            method,
-            headers,
-            credentials: "same-origin",
-        });
-    } catch (error) {
-        console.error("Erreur réseau lors de l’appel à l’API.", error);
-        throw new Error("Le serveur est injoignable. Vérifiez votre connexion.");
+    const sendRequest = async () => {
+        try {
+            return await fetch(`${API_BASE_URL}${path}`, {
+                ...options,
+                method,
+                headers,
+                credentials: "same-origin",
+            });
+        } catch (error) {
+            console.error("Erreur réseau lors de l’appel à l’API.", error);
+            throw new Error("Le serveur est injoignable. Vérifiez votre connexion.");
+        }
+    };
+    let response = await sendRequest();
+    if (
+        !["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)
+        && await isCsrfFailure(response)
+    ) {
+        await initializeCsrfToken();
+        headers.set("X-CSRFToken", csrfToken);
+        response = await sendRequest();
     }
     return readJsonResponse(response);
 }

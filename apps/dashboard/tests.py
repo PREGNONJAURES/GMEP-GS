@@ -74,6 +74,17 @@ class AccountFlowTests(TestCase):
             HTTP_X_CSRFTOKEN=csrf_token or self.csrf_token,
         )
 
+    def test_api_csrf_failure_returns_json_error(self):
+        response = self.client.post(
+            "/api/auth/login/",
+            data=json.dumps({"email": "owner@example.com", "password": "invalid"}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN="invalid-token",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["code"], "csrf_failed")
+
     def test_registration_rejects_a_request_without_csrf(self):
         response = self.client.post(
             "/api/auth/register/",

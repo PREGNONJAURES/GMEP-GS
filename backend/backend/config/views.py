@@ -1,8 +1,9 @@
 import mimetypes
 from pathlib import Path
 
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.utils.decorators import method_decorator
+from django.views.csrf import csrf_failure as default_csrf_failure
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import TemplateView
 
@@ -37,3 +38,18 @@ def frontend_asset(request, asset_path):
         file_path.open("rb"),
         content_type=content_type or "application/octet-stream",
     )
+
+
+def csrf_failure(request, reason=""):
+    if request.path.startswith("/api/"):
+        return JsonResponse(
+            {
+                "code": "csrf_failed",
+                "detail": (
+                    "La requête a été refusée par la protection CSRF. "
+                    "Actualisez la page et réessayez."
+                ),
+            },
+            status=403,
+        )
+    return default_csrf_failure(request, reason=reason)
