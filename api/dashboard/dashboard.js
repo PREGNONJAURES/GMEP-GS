@@ -110,8 +110,9 @@ async function loadDashboard() {
         }
 
         if (errorElement) {
+            const detail = error instanceof Error ? ` ${error.message}` : "";
             errorElement.textContent =
-                "Impossible de charger les indicateurs. Vérifiez la connexion puis réessayez.";
+                `Impossible de charger les indicateurs.${detail}`;
             errorElement.hidden = false;
         }
         return false;

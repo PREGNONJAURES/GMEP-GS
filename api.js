@@ -66,9 +66,16 @@ async function readJsonResponse(response) {
         try {
             data = body ? JSON.parse(body) : {};
         } catch {
+            let requestPath = "";
+            try {
+                requestPath = new URL(response.url, window.location.href).pathname;
+            } catch {
+                requestPath = "";
+            }
+            const location = requestPath ? ` sur ${requestPath}` : "";
             const message = response.ok
                 ? `Le serveur a renvoyé un format inattendu (HTTP ${response.status}).`
-                : `Le serveur a renvoyé une erreur non JSON (HTTP ${response.status}).`;
+                : `Le serveur a renvoyé une erreur non JSON (HTTP ${response.status}${location}).`;
             if (!response.ok) throw new APIError(message, response.status);
             throw new Error(message);
         }

@@ -1,10 +1,8 @@
 async function login(email, password) {
-    const data = await apiRequest("/api/auth/login/", {
+    return apiRequest("/api/auth/login/", {
         method: "POST",
         body: JSON.stringify({ email, password }),
     });
-    await initializeCsrfToken();
-    return data;
 }
 
 async function registerAccount(formData) {
@@ -48,12 +46,6 @@ async function verifyEmployeeEmail(formData) {
         method: "POST",
         body: JSON.stringify(Object.fromEntries(formData.entries())),
     });
-}
-
-function isOrganizationManager(profile) {
-    return profile.memberships?.some((membership) =>
-        ["admin", "director"].includes(membership.role)
-    ) || false;
 }
 
 function setRegistrationChoice(formId) {
@@ -340,12 +332,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 method: "POST",
                 body: JSON.stringify({ otp: new FormData(mfaForm).get("otp") }),
             });
-            await initializeCsrfToken();
             const profile = session.user;
             if (!profile || !Array.isArray(profile.memberships)) {
                 throw new Error("Le serveur n’a pas renvoyé le profil de connexion.");
             }
-            if (isOrganizationManager(profile)) await loadDashboard();
             showAuthenticatedDashboard(
                 profile.memberships?.[0]?.organization_name,
                 profile
@@ -465,7 +455,6 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!profile || !Array.isArray(profile.memberships)) {
                 throw new Error("Le serveur n’a pas renvoyé le profil de connexion.");
             }
-            if (isOrganizationManager(profile)) await loadDashboard();
             showAuthenticatedDashboard(
                 profile.memberships?.[0]?.organization_name,
                 profile
@@ -496,9 +485,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (button) button.disabled = true;
         try {
             const account = await registerAccount(new FormData(registrationForm));
-            await initializeCsrfToken();
             const profile = await apiRequest("/api/auth/me/");
-            await loadDashboard();
             showAuthenticatedDashboard(
                 account.organization?.name,
                 profile,
@@ -528,9 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (button) button.disabled = true;
         try {
             const account = await registerSmallBusiness(new FormData(smallBusinessForm));
-            await initializeCsrfToken();
             const profile = await apiRequest("/api/auth/me/");
-            await loadDashboard();
             showAuthenticatedDashboard(
                 account.organization?.name,
                 profile,
@@ -580,7 +565,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (button) button.disabled = true;
         try {
             await verifyEmployeeEmail(new FormData(employeeVerificationForm));
-            await initializeCsrfToken();
             const profile = await apiRequest("/api/auth/me/");
             showAuthenticatedDashboard(
                 profile.memberships?.[0]?.organization_name,
@@ -597,23 +581,17 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    void initializeCsrfToken()
-        .then(async () => {
-            try {
-                const profile = await apiRequest("/api/auth/me/");
-                if (isOrganizationManager(profile)) await loadDashboard();
-                showAuthenticatedDashboard(
-                    profile.memberships?.[0]?.organization_name,
-                    profile
-                );
-            } catch (error) {
-                if (error instanceof APIError && [401, 403].includes(error.status)) {
-                    return;
-                }
-                throw error;
-            }
+    void apiRequest("/api/auth/me/")
+        .then((profile) => {
+            showAuthenticatedDashboard(
+                profile.memberships?.[0]?.organization_name,
+                profile
+            );
         })
         .catch((error) => {
+            if (error instanceof APIError && [401, 403].includes(error.status)) {
+                return;
+            }
             console.error("Initialisation de sécurité impossible :", error);
             displayValidationErrors(errorElement, error);
         });
@@ -651,6 +629,7 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
     }
     void refreshMfaStatus();
     if (isManager) void loadLegalRuleSets();
+    if (isManager) void loadDashboard();
     void loadErpModules(membership?.role || "", serviceDomain);
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
