@@ -799,37 +799,26 @@ async function loadReportingModule(startDate, endDate) {
     }
 }
 
-async function loadErpModules(role = "", serviceDomain = "") {
-    const allLoaders = [
-        loadAccountingModule,
-        loadPayrollModule,
-        loadTaxModule,
-        loadPurchaseModule,
-        loadMaintenanceModule,
-        loadProductionModule,
-        loadRecruitmentModule,
-        loadTenderModule,
-        loadBankingModule,
-        loadDocumentModule,
-        () => loadReportingModule(),
-    ];
-    const modulesByDomain = {
-        accounting: [
-            loadAccountingModule, loadPayrollModule, loadTaxModule,
-            loadPurchaseModule, loadBankingModule, loadDocumentModule,
-        ],
-        human_resources: [
-            loadPayrollModule, loadRecruitmentModule, loadDocumentModule,
-        ],
-        sales: [loadDocumentModule],
-        operations: [
-            loadPurchaseModule, loadMaintenanceModule, loadProductionModule,
-            loadTenderModule, loadDocumentModule,
-        ],
+async function loadErpModules(role = "", enabledModules = []) {
+    const loadersByModule = {
+        accounting: loadAccountingModule,
+        payroll: loadPayrollModule,
+        tax: loadTaxModule,
+        purchases: loadPurchaseModule,
+        maintenance: loadMaintenanceModule,
+        production: loadProductionModule,
+        recruitment: loadRecruitmentModule,
+        tenders: loadTenderModule,
+        banking: loadBankingModule,
+        documents: loadDocumentModule,
+        reporting: () => loadReportingModule(),
     };
-    const loaders = ["admin", "director"].includes(role)
-        ? allLoaders
-        : modulesByDomain[serviceDomain] || [];
+    const modules = ["admin", "director"].includes(role)
+        ? Object.keys(loadersByModule)
+        : enabledModules;
+    const loaders = [...new Set(modules)]
+        .map((module) => loadersByModule[module])
+        .filter((loader) => typeof loader === "function");
     const results = await Promise.allSettled(loaders.map((load) => load()));
     const failed = results.find((result) => result.status === "rejected");
     if (failed) showModuleError(failed.reason);

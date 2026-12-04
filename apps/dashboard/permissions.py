@@ -1,6 +1,33 @@
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 from .models import OrganizationMembership
+from .module_access import active_membership, available_modules, module_for_path
+
+
+class IsAuthenticated(BasePermission):
+    message = "L'authentification est requise."
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        path = request.path
+        if path.startswith("/api/auth/mfa/") or path == "/api/auth/me/":
+            return True
+        if path.startswith("/api/auth/"):
+            return True
+        membership = active_membership(request)
+        if path.startswith(("/api/dashboard/", "/api/search/", "/api/assistant/")):
+            return bool(
+                membership
+                and membership.role in {
+                    OrganizationMembership.Role.ADMIN,
+                    OrganizationMembership.Role.DIRECTOR,
+                }
+            )
+        module = module_for_path(path)
+        return module is None or bool(
+            membership and module in available_modules(membership)
+        )
 
 
 class HasOrganizationMembership(BasePermission):
@@ -70,4 +97,13 @@ class OrganizationRolePermission(BasePermission):
             if organization_id
             else memberships.order_by("joined_at").first()
         )
-        return membership is not None and membership.role in allowed_roles
+        if membership is None:
+            return False
+        module = module_for_path(request.path)
+        if (
+            module
+            and module in (membership.approved_modules or [])
+            and request.method != "DELETE"
+        ):
+            return True
+        return membership.role in allowed_roles

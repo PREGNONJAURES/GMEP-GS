@@ -48,6 +48,7 @@ from .models import (
 )
 from .country_codes import ISO_3166_1_ALPHA_2
 from .legal_rules import calculate_payroll, calculate_tax, validate_payroll_rules, validate_tax_rules
+from .module_access import default_modules_for
 
 User = get_user_model()
 SERVICE_DOMAIN_ROLES = {
@@ -453,6 +454,10 @@ class MembershipSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source="user.email", read_only=True)
     first_name = serializers.CharField(source="user.first_name", read_only=True)
     last_name = serializers.CharField(source="user.last_name", read_only=True)
+    default_modules = serializers.SerializerMethodField()
+
+    def get_default_modules(self, membership):
+        return sorted(default_modules_for(membership))
 
     class Meta:
         model = OrganizationMembership
@@ -460,6 +465,7 @@ class MembershipSerializer(serializers.ModelSerializer):
             "id", "organization_id", "organization_name", "sector", "country_code",
             "tax_regime", "email",
             "first_name", "last_name", "role", "is_active", "joined_at",
+            "default_modules", "approved_modules",
         )
         read_only_fields = ("id", "joined_at")
 
@@ -1121,10 +1127,11 @@ class RegistrationSerializer(serializers.Serializer):
         return country_code
 
     def validate_password(self, value):
-        candidate = User(email=self.initial_data.get("email", ""))
+        candidate = User(
+            first_name=self.initial_data.get("first_name", ""),
+            last_name=self.initial_data.get("last_name", ""),
+        )
         try:
-            from django.contrib.auth.password_validation import validate_password
-
             validate_password(value, user=candidate)
         except DjangoValidationError as error:
             raise serializers.ValidationError(list(error.messages)) from error
@@ -1168,7 +1175,10 @@ class SmallBusinessRegistrationSerializer(serializers.Serializer):
         return value
 
     def validate_password(self, value):
-        candidate = User(email=self.initial_data.get("email", ""))
+        candidate = User(
+            first_name=self.initial_data.get("first_name", ""),
+            last_name=self.initial_data.get("last_name", ""),
+        )
         try:
             validate_password(value, user=candidate)
         except DjangoValidationError as error:
@@ -1188,6 +1198,9 @@ class EmployeeRegistrationSerializer(serializers.Serializer):
     password = serializers.CharField(
         write_only=True, trim_whitespace=False, min_length=12, max_length=256
     )
+    password_confirm = serializers.CharField(
+        write_only=True, trim_whitespace=False, min_length=12, max_length=256
+    )
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
     address = serializers.CharField(max_length=500)
@@ -1196,6 +1209,9 @@ class EmployeeRegistrationSerializer(serializers.Serializer):
     service_domain = serializers.ChoiceField(choices=tuple(SERVICE_DOMAIN_ROLES))
     organization_name = serializers.CharField(max_length=180)
     company_code = serializers.CharField(max_length=64, trim_whitespace=True)
+    preferred_language = serializers.ChoiceField(
+        choices=("fr", "en"), default="fr"
+    )
 
     def validate_email(self, value):
         value = BaseUserManager.normalize_email(value).strip().lower()
@@ -1204,7 +1220,10 @@ class EmployeeRegistrationSerializer(serializers.Serializer):
         return value
 
     def validate_password(self, value):
-        candidate = User(email=self.initial_data.get("email", ""))
+        candidate = User(
+            first_name=self.initial_data.get("first_name", ""),
+            last_name=self.initial_data.get("last_name", ""),
+        )
         try:
             validate_password(value, user=candidate)
         except DjangoValidationError as error:
@@ -1212,6 +1231,10 @@ class EmployeeRegistrationSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
+        if attrs["password"] != attrs["password_confirm"]:
+            raise serializers.ValidationError(
+                {"password_confirm": "Les mots de passe ne correspondent pas."}
+            )
         for field in (
             "first_name", "last_name", "address", "phone", "job_title",
             "organization_name", "company_code",

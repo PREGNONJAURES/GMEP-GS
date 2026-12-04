@@ -7,7 +7,6 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import (
@@ -47,7 +46,11 @@ from .accounting_services import (
     post_accounting_transaction,
     reverse_accounting_transaction,
 )
-from .permissions import HasOrganizationMembership, OrganizationRolePermission
+from .permissions import (
+    HasOrganizationMembership,
+    IsAuthenticated,
+    OrganizationRolePermission,
+)
 from .serializers import (
     ActivityLogSerializer,
     BankAccountSerializer,

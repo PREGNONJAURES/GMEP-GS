@@ -34,10 +34,12 @@ def frontend_asset(request, asset_path):
         raise Http404("Fichier frontend introuvable.")
 
     content_type, _ = mimetypes.guess_type(file_path.name)
-    return FileResponse(
+    response = FileResponse(
         file_path.open("rb"),
         content_type=content_type or "application/octet-stream",
     )
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 def csrf_failure(request, reason=""):

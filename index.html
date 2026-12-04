@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#020c26">
     <title>GMEP GS — L'avenir de la gestion d'entreprise en Afrique</title>
-    <link rel="stylesheet" href="gs.css">
+    <link rel="stylesheet" href="gs.css?v=mfa-security-1">
     <script>
         try {
             const savedTheme = localStorage.getItem("gmep-theme");
-            if (savedTheme === "light" || savedTheme === "dark") {
+            if (savedTheme === "light" || savedTheme === "rose" || savedTheme === "dark") {
                 document.documentElement.dataset.theme = savedTheme;
             } else {
                 document.documentElement.dataset.theme = "dark";
@@ -74,9 +74,14 @@
                         <option value="fr">FR</option>
                         <option value="en">EN</option>
                     </select>
-                    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activer le mode clair">
-                        <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Mode sombre</span>
-                    </button>
+                    <label class="visually-hidden" for="themeSelect">Thème de couleur</label>
+                    <select id="themeSelect" class="theme-select" aria-label="Thème de couleur">
+                        <option value="light">Clair</option>
+                        <option value="rose">Rose clair</option>
+                        <option value="dark">Sombre</option>
+                    </select>
+                    <label class="visually-hidden" for="darkAccentColor">Couleur d’accent du thème sombre</label>
+                    <input id="darkAccentColor" class="dark-accent-color" type="color" value="91a1ff" aria-label="Couleur d’accent du thème sombre" title="Choisir la couleur d’accent du thème sombre" hidden>
                     <a id="toolbarLogin" class="toolbar-login" href="#loginSection">Se connecter <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
@@ -265,7 +270,6 @@
                     <div class="module-catalog-grid">
                         <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⌖</span><small>ORGANISATION</small><h3>Sociétés & équipe</h3><p>Administrez votre société, les accès et le suivi des équipes.</p></article>
                         <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">◷</span><small>ACTIVITÉ</small><h3>Calendrier & activité</h3><p>Consultez les événements et l’historique des opérations suivies.</p></article>
-                        <article class="module-catalog-card"><span class="module-catalog-icon" aria-hidden="true">⛨</span><small>PROTECTION</small><h3>Sécurité du compte</h3><p>Configurez la double authentification et gérez les codes de secours.</p></article>
                     </div>
                 </section>
             </div>
@@ -317,13 +321,6 @@
                 <input id="password" name="password" type="password" autocomplete="current-password" required>
                 <button class="primary-button" type="submit">Se connecter <span aria-hidden="true">→</span></button>
                 <p id="loginError" role="alert" hidden></p>
-            </form>
-            <form id="mfaLoginForm" class="auth-form" hidden>
-                <h2>Vérification en deux étapes</h2>
-                <label for="loginOtp">Code de l’application ou code de secours</label>
-                <input id="loginOtp" name="otp" maxlength="26" autocomplete="one-time-code" required>
-                <button class="primary-button" type="submit">Vérifier et se connecter</button>
-                <p id="mfaLoginError" role="alert" hidden></p>
             </form>
             <button id="passwordResetToggle" class="text-button" type="button" aria-expanded="false" aria-controls="passwordResetRequestSection">
                 Mot de passe oublié ?
@@ -397,7 +394,7 @@
                     <button class="text-button registration-choice-back" type="button">← Choisir un autre parcours</button>
                     <span class="auth-kicker">ESPACE EMPLOYÉ</span>
                     <h2>Rejoignez votre entreprise</h2>
-                    <p class="form-intro">L’administrateur doit vous communiquer le mot clé de la société.</p>
+                    <p class="form-intro">L’administrateur doit vous communiquer le mot clé de la société. Choisissez votre propre mot de passe ; il ne sera pas communiqué à l’administrateur.</p>
                     <div class="form-grid">
                         <label for="employeeFirstName">Prénom</label>
                         <label for="employeeLastName">Nom</label>
@@ -425,6 +422,7 @@
                         <option value="sales">Commerce et ventes</option>
                         <option value="operations">Opérations, stock et logistique</option>
                     </select>
+                    <input type="hidden" name="preferred_language" value="fr">
                     <label for="employeeOrganizationName">Nom de l’entreprise</label>
                     <input id="employeeOrganizationName" name="organization_name" autocomplete="organization" maxlength="180" required>
                     <label for="employeeCompanyCode">Mot clé de validation de la société</label>
@@ -575,6 +573,28 @@
             <section id="employeeDomainHome" class="module" hidden>
                 <h2 id="employeeDomainHeading">Votre espace métier</h2>
                 <p id="employeeDomainDescription">Votre compte est limité au domaine de service sélectionné lors de l’inscription.</p>
+                <h3>Vos modules disponibles</h3>
+                <ul id="employeeDomainModules" aria-live="polite"></ul>
+            </section>
+            <section id="moduleAccessSection" class="module">
+                <h2>Accès aux modules</h2>
+                <p id="moduleAccessIntro">Les accès complémentaires nécessitent l’accord du directeur de votre entreprise.</p>
+                <form id="moduleAccessForm">
+                    <label for="moduleAccessSelect">Module demandé</label>
+                    <select id="moduleAccessSelect" name="module" required>
+                        <option value="">Choisir un module</option>
+                    </select>
+                    <label for="moduleAccessReason">Pourquoi cet accès est-il nécessaire ?</label>
+                    <textarea id="moduleAccessReason" name="reason" minlength="10" maxlength="500" required placeholder="Décrivez les tâches professionnelles qui nécessitent ce module."></textarea>
+                    <button type="submit">Envoyer la demande au directeur</button>
+                </form>
+                <p id="moduleAccessMessage" role="status" aria-live="polite"></p>
+                <h3 id="moduleAccessRequestsHeading">Mes demandes</h3>
+                <ul id="moduleAccessRequests" aria-live="polite"></ul>
+                <div id="moduleAccessApprovalPanel" hidden>
+                    <h3>Demandes en attente de validation</h3>
+                    <ul id="moduleAccessPending" aria-live="polite"></ul>
+                </div>
             </section>
             <div class="dashboard">
                 <article class="module"><h2>Clients</h2><p id="clientsCount">—</p></article>
@@ -609,8 +629,8 @@
                 <p>Créez d’abord vos comptes et journaux. Les écritures brouillon doivent être équilibrées avant comptabilisation.</p>
                 <form id="accountForm">
                     <h3>Nouveau compte</h3>
-                    <label for="accountCode">Code</label><input id="accountCode" name="code" maxlength="20" required>
-                    <label for="accountName">Intitulé</label><input id="accountName" name="name" maxlength="180" required>
+                    <label for="accountCode">Code</label><input id="accountCode" name="code" maxlength="20" placeholder="Ex. 411000" required>
+                    <label for="accountName">Intitulé</label><input id="accountName" name="name" maxlength="180" placeholder="Ex. Clients" required>
                     <label for="accountType">Type</label>
                     <select id="accountType" name="account_type">
                         <option value="asset">Actif</option><option value="liability">Passif</option>
@@ -621,18 +641,18 @@
                 </form>
                 <form id="journalForm">
                     <h3>Nouveau journal</h3>
-                    <label for="journalCode">Code journal</label><input id="journalCode" name="code" maxlength="12" required>
-                    <label for="journalName">Intitulé</label><input id="journalName" name="name" maxlength="100" required>
+                    <label for="journalCode">Code journal</label><input id="journalCode" name="code" maxlength="12" placeholder="Ex. VE" required>
+                    <label for="journalName">Intitulé</label><input id="journalName" name="name" maxlength="100" placeholder="Ex. Ventes" required>
                     <button type="submit">Créer le journal</button>
                 </form>
                 <form id="accountingEntryForm">
                     <h3>Nouvelle écriture</h3>
                     <label for="entryJournal">Journal</label><select id="entryJournal" name="journal" required></select>
-                    <label for="entryReference">Référence</label><input id="entryReference" name="reference" maxlength="80" required>
-                    <label for="entryDescription">Description</label><input id="entryDescription" name="description" maxlength="255" required>
+                    <label for="entryReference">Référence</label><input id="entryReference" name="reference" maxlength="80" placeholder="Ex. FACT-2026-001" required>
+                    <label for="entryDescription">Description</label><input id="entryDescription" name="description" maxlength="255" placeholder="Ex. Facture client — prestations" required>
                     <label for="entryDate">Date d’écriture</label><input id="entryDate" name="entry_date" type="date" required>
-                    <label for="entryLines">Lignes JSON (account, debit, credit)</label><textarea id="entryLines" name="lines" rows="5" required></textarea>
-                    #<p>xemple de structure : [{"account":1,"debit":"100.00","credit":"0.00"},{"account":2,"debit":"0.00","credit":"100.00"}]. Chaque ligne doit avoir un seul côté non nul.</p>
+                    <label for="entryLines">Lignes JSON (account, debit, credit)</label><textarea id="entryLines" name="lines" rows="5" placeholder='[{"account": 1, "debit": "100.00", "credit": "0.00"}, {"account": 2, "debit": "0.00", "credit": "100.00"}]' required></textarea>
+                    <p class="form-help">Exemple indicatif : chaque ligne doit avoir un seul côté non nul et les débits doivent égaler les crédits.</p>
                     <button type="submit">Enregistrer le brouillon</button>
                 </form>
                 <p id="accountingMessage" role="status" aria-live="polite"></p>
@@ -647,7 +667,7 @@
                     <label for="payrollStart">Début de période</label><input id="payrollStart" name="period_start" type="date" required>
                     <label for="payrollEnd">Fin de période</label><input id="payrollEnd" name="period_end" type="date" required>
                     <label for="payrollSlips">Bulletins JSON (employee, bonuses, overtime_amount, other_deductions)</label>
-                    <textarea id="payrollSlips" name="payslips" rows="6" required></textarea>
+                    <textarea id="payrollSlips" name="payslips" rows="6" placeholder='[{"employee": 12, "bonuses": "0", "overtime_amount": "0", "other_deductions": "0"}]' required></textarea>
                     <p>Chaque employee correspond à l’ID affiché dans la liste ci-dessous. Les montants additionnels et retenues sont facultatifs, positifs ou nuls.</p>
                     <button type="submit">Calculer la paie en brouillon</button>
                 </form>
@@ -659,11 +679,11 @@
                 <h2 id="taxHeading">Fiscalité</h2>
                 <p>La taxe est calculée selon le barème vérifié applicable. GMEP GS ne transmet pas directement la déclaration : déposez-la sur le portail officiel, puis enregistrez sa référence de confirmation dans l’application.</p>
                 <form id="taxDeclarationForm">
-                    <label for="taxType">Code taxe (doit exister dans le barème)</label><input id="taxType" name="tax_type" maxlength="40" required>
+                    <label for="taxType">Code taxe (doit exister dans le barème)</label><input id="taxType" name="tax_type" maxlength="40" placeholder="Ex. code défini dans votre barème" required>
                     <label for="taxPeriodStart">Début de période</label><input id="taxPeriodStart" name="period_start" type="date" required>
                     <label for="taxPeriodEnd">Fin de période</label><input id="taxPeriodEnd" name="period_end" type="date" required>
                     <label for="taxDueDate">Échéance</label><input id="taxDueDate" name="due_date" type="date" required>
-                    <label for="taxableBase">Assiette taxable</label><input id="taxableBase" name="taxable_base" type="number" min="0" step="0.01" required>
+                    <label for="taxableBase">Assiette taxable</label><input id="taxableBase" name="taxable_base" type="number" min="0" step="0.01" placeholder="Ex. 125000" required>
                     <label for="recoverableTax">Crédits / taxes récupérables</label><input id="recoverableTax" name="recoverable_tax" type="number" min="0" step="0.01" value="0">
                     <label for="taxReference">Référence de déclaration</label><input id="taxReference" name="reference" maxlength="100">
                     <label for="taxNotes">Notes</label><textarea id="taxNotes" name="notes" rows="3"></textarea>
@@ -676,10 +696,10 @@
                 <h2 id="purchasesHeading">Achats</h2>
                 <p>Les réceptions approuvées mettent à jour le stock et créent les mouvements correspondants.</p>
                 <form id="purchaseOrderForm">
-                    <label for="purchaseSupplier">Identifiant fournisseur</label><input id="purchaseSupplier" name="supplier" type="number" min="1" required>
-                    <label for="purchaseReference">Référence</label><input id="purchaseReference" name="reference" maxlength="80" required>
+                    <label for="purchaseSupplier">Identifiant fournisseur</label><input id="purchaseSupplier" name="supplier" type="number" min="1" placeholder="Ex. 3 (voir la liste)" required>
+                    <label for="purchaseReference">Référence</label><input id="purchaseReference" name="reference" maxlength="80" placeholder="Ex. BC-2026-001" required>
                     <label for="purchaseExpectedAt">Date prévue (facultative)</label><input id="purchaseExpectedAt" name="expected_at" type="date">
-                    <label for="purchaseLines">Lignes JSON (product, quantity, unit_cost)</label><textarea id="purchaseLines" name="lines" rows="5" required></textarea>
+                    <label for="purchaseLines">Lignes JSON (product, quantity, unit_cost)</label><textarea id="purchaseLines" name="lines" rows="5" placeholder='[{"product": 7, "quantity": "10", "unit_cost": "2500.00"}]' required></textarea>
                     <p>Utilisez les identifiants produit affichés ci-dessous. quantity doit être strictement positive ; unit_cost est le coût unitaire hors taxe.</p>
                     <button type="submit">Créer le bon de commande</button>
                 </form>
@@ -692,9 +712,9 @@
                 <h2 id="maintenanceHeading">Maintenance</h2>
                 <form id="equipmentForm">
                     <h3>Nouvel équipement</h3>
-                    <label for="equipmentCode">Code</label><input id="equipmentCode" name="code" maxlength="50" required>
-                    <label for="equipmentName">Nom</label><input id="equipmentName" name="name" maxlength="180" required>
-                    <label for="equipmentLocation">Emplacement</label><input id="equipmentLocation" name="location" maxlength="180">
+                    <label for="equipmentCode">Code</label><input id="equipmentCode" name="code" maxlength="50" placeholder="Ex. EQ-001" required>
+                    <label for="equipmentName">Nom</label><input id="equipmentName" name="name" maxlength="180" placeholder="Ex. Groupe électrogène" required>
+                    <label for="equipmentLocation">Emplacement</label><input id="equipmentLocation" name="location" maxlength="180" placeholder="Ex. Atelier principal">
                     <label for="equipmentAcquired">Date d’acquisition</label><input id="equipmentAcquired" name="acquired_at" type="date">
                     <button type="submit">Enregistrer l’équipement</button>
                 </form>
@@ -702,8 +722,8 @@
                     <h3>Nouvelle intervention</h3>
                     <label for="workOrderEquipment">Équipement</label><select id="workOrderEquipment" name="equipment" required></select>
                     <label for="workOrderType">Type</label><select id="workOrderType" name="work_type"><option value="preventive">Préventive</option><option value="corrective">Corrective</option></select>
-                    <label for="workOrderTitle">Intitulé</label><input id="workOrderTitle" name="title" maxlength="200" required>
-                    <label for="workOrderDescription">Description</label><textarea id="workOrderDescription" name="description" rows="3"></textarea>
+                    <label for="workOrderTitle">Intitulé</label><input id="workOrderTitle" name="title" maxlength="200" placeholder="Ex. Entretien trimestriel" required>
+                    <label for="workOrderDescription">Description</label><textarea id="workOrderDescription" name="description" rows="3" placeholder="Décrivez les contrôles ou réparations à effectuer."></textarea>
                     <label for="workOrderSchedule">Date prévue</label><input id="workOrderSchedule" name="scheduled_at" type="datetime-local">
                     <button type="submit">Planifier l’intervention</button>
                 </form>
@@ -716,18 +736,18 @@
                 <p>Les nomenclatures conservent leur version dès la création d’un ordre. Le démarrage consomme les matières premières ; la clôture ajoute le produit fini au stock.</p>
                 <form id="bomForm">
                     <h3>Nouvelle nomenclature (BOM)</h3>
-                    <label for="bomCode">Code de nomenclature</label><input id="bomCode" name="code" maxlength="60" required>
-                    <label for="bomName">Nom</label><input id="bomName" name="name" maxlength="180" required>
-                    <label for="bomProduct">Produit fini (identifiant)</label><input id="bomProduct" name="product" type="number" min="1" required>
-                    <label for="bomLines">Matières JSON (component, quantity par produit fini)</label><textarea id="bomLines" name="lines" rows="5" required></textarea>
+                    <label for="bomCode">Code de nomenclature</label><input id="bomCode" name="code" maxlength="60" placeholder="Ex. BOM-001" required>
+                    <label for="bomName">Nom</label><input id="bomName" name="name" maxlength="180" placeholder="Ex. Fabrication du produit A" required>
+                    <label for="bomProduct">Produit fini (identifiant)</label><input id="bomProduct" name="product" type="number" min="1" placeholder="Ex. 15 (voir la liste)" required>
+                    <label for="bomLines">Matières JSON (component, quantity par produit fini)</label><textarea id="bomLines" name="lines" rows="5" placeholder='[{"component": 8, "quantity": "2.5"}]' required></textarea>
                     <p>Utilisez les identifiants de produits listés ci-dessous. Les quantités sont exprimées en unités de stock.</p>
                     <button type="submit">Enregistrer la nomenclature</button>
                 </form>
                 <form id="productionOrderForm">
                     <h3>Nouvel ordre de fabrication</h3>
-                    <label for="productionBom">Nomenclature (identifiant)</label><input id="productionBom" name="bill_of_materials" type="number" min="1" required>
-                    <label for="productionReference">Référence d’ordre</label><input id="productionReference" name="reference" maxlength="80" required>
-                    <label for="productionQuantity">Quantité à produire</label><input id="productionQuantity" name="quantity" type="number" min="0.001" step="0.001" required>
+                    <label for="productionBom">Nomenclature (identifiant)</label><input id="productionBom" name="bill_of_materials" type="number" min="1" placeholder="Ex. 2 (voir la liste)" required>
+                    <label for="productionReference">Référence d’ordre</label><input id="productionReference" name="reference" maxlength="80" placeholder="Ex. OF-2026-001" required>
+                    <label for="productionQuantity">Quantité à produire</label><input id="productionQuantity" name="quantity" type="number" min="0.001" step="0.001" placeholder="Ex. 25" required>
                     <button type="submit">Planifier la fabrication</button>
                 </form>
                 <p id="productionMessage" role="status" aria-live="polite"></p>
@@ -739,12 +759,12 @@
                 <h2 id="recruitmentHeading">Recrutement</h2>
                 <form id="applicationForm">
                     <h3>Ajouter une candidature</h3>
-                    <label for="applicationPosition">Poste</label><input id="applicationPosition" name="position" maxlength="180" required>
-                    <label for="applicationFirstName">Prénom</label><input id="applicationFirstName" name="first_name" maxlength="100" required>
-                    <label for="applicationLastName">Nom</label><input id="applicationLastName" name="last_name" maxlength="100" required>
-                    <label for="applicationEmail">E-mail</label><input id="applicationEmail" name="email" type="email" maxlength="254" required>
-                    <label for="applicationPhone">Téléphone</label><input id="applicationPhone" name="phone" maxlength="40">
-                    <label for="applicationNotes">Notes d’évaluation</label><textarea id="applicationNotes" name="notes" rows="3"></textarea>
+                    <label for="applicationPosition">Poste</label><input id="applicationPosition" name="position" maxlength="180" placeholder="Ex. Comptable confirmé(e)" required>
+                    <label for="applicationFirstName">Prénom</label><input id="applicationFirstName" name="first_name" maxlength="100" placeholder="Ex. Aïcha" required>
+                    <label for="applicationLastName">Nom</label><input id="applicationLastName" name="last_name" maxlength="100" placeholder="Ex. Koné" required>
+                    <label for="applicationEmail">E-mail</label><input id="applicationEmail" name="email" type="email" maxlength="254" placeholder="Ex. candidat@entreprise.com" required>
+                    <label for="applicationPhone">Téléphone</label><input id="applicationPhone" name="phone" maxlength="40" placeholder="Ex. +225 07 00 00 00 00">
+                    <label for="applicationNotes">Notes d’évaluation</label><textarea id="applicationNotes" name="notes" rows="3" placeholder="Ajoutez des notes de suivi (facultatif)."></textarea>
                     <button type="submit">Enregistrer la candidature</button>
                 </form>
                 <p id="recruitmentMessage" role="status" aria-live="polite"></p>
@@ -753,9 +773,9 @@
             <section id="tendersSection" class="module" aria-labelledby="tendersHeading">
                 <h2 id="tendersHeading">Appels d’offres fournisseurs</h2>
                 <form id="tenderForm">
-                    <label for="tenderReference">Référence</label><input id="tenderReference" name="reference" maxlength="80" required>
-                    <label for="tenderTitle">Objet</label><input id="tenderTitle" name="title" maxlength="200" required>
-                    <label for="tenderDescription">Cahier des charges</label><textarea id="tenderDescription" name="description" rows="4"></textarea>
+                    <label for="tenderReference">Référence</label><input id="tenderReference" name="reference" maxlength="80" placeholder="Ex. AO-2026-001" required>
+                    <label for="tenderTitle">Objet</label><input id="tenderTitle" name="title" maxlength="200" placeholder="Ex. Fourniture de matériel informatique" required>
+                    <label for="tenderDescription">Cahier des charges</label><textarea id="tenderDescription" name="description" rows="4" placeholder="Précisez les besoins, quantités et critères attendus."></textarea>
                     <label for="tenderClosesAt">Date limite</label><input id="tenderClosesAt" name="closes_at" type="datetime-local" required>
                     <button type="submit">Créer l’appel d’offres</button>
                 </form>
@@ -763,8 +783,8 @@
                     <h3>Enregistrer une offre reçue</h3>
                     <label for="tenderBidTender">Appel d’offres</label><select id="tenderBidTender" name="tender" required></select>
                     <label for="tenderBidSupplier">Fournisseur</label><select id="tenderBidSupplier" name="supplier" required></select>
-                    <label for="tenderBidAmount">Montant</label><input id="tenderBidAmount" name="amount" type="number" min="0" step="0.01" required>
-                    <label for="tenderBidProposal">Détails de l’offre</label><textarea id="tenderBidProposal" name="proposal" rows="3"></textarea>
+                    <label for="tenderBidAmount">Montant</label><input id="tenderBidAmount" name="amount" type="number" min="0" step="0.01" placeholder="Ex. 750000" required>
+                    <label for="tenderBidProposal">Détails de l’offre</label><textarea id="tenderBidProposal" name="proposal" rows="3" placeholder="Résumé des conditions proposées par le fournisseur."></textarea>
                     <button type="submit">Enregistrer l’offre</button>
                 </form>
                 <p id="procurementMessage" role="status" aria-live="polite"></p>
@@ -775,8 +795,8 @@
                 <p>Les relevés sont importés depuis votre banque au format CSV. Aucun accès bancaire ni virement automatique n’est activé.</p>
                 <form id="bankAccountForm">
                     <h3>Nouveau compte bancaire</h3>
-                    <label for="bankAccountName">Nom du compte</label><input id="bankAccountName" name="name" maxlength="120" required>
-                    <label for="bankName">Banque</label><input id="bankName" name="bank_name" maxlength="180">
+                    <label for="bankAccountName">Nom du compte</label><input id="bankAccountName" name="name" maxlength="120" placeholder="Ex. Compte courant principal" required>
+                    <label for="bankName">Banque</label><input id="bankName" name="bank_name" maxlength="180" placeholder="Ex. Banque partenaire">
                     <label for="bankAccountNumber">Numéro de compte (masqué après saisie)</label><input id="bankAccountNumber" name="account_number" maxlength="80">
                     <label for="bankCurrency">Devise ISO</label><input id="bankCurrency" name="currency" pattern="[A-Za-z]{3}" maxlength="3" value="XOF" required>
                     <label for="bankOpeningBalance">Solde initial</label><input id="bankOpeningBalance" name="opening_balance" type="number" step="0.01" value="0">
@@ -797,8 +817,8 @@
                 <h2 id="documentsHeading">Gestion documentaire</h2>
                 <p>Fichiers PDF, PNG, JPG, CSV et XLSX de 10 Mo maximum, privés à la société. Configurez un stockage persistant et une analyse antivirus avant la production.</p>
                 <form id="documentForm">
-                    <label for="documentTitle">Titre</label><input id="documentTitle" name="title" maxlength="180" required>
-                    <label for="documentCategory">Catégorie</label><input id="documentCategory" name="category" maxlength="60">
+                    <label for="documentTitle">Titre</label><input id="documentTitle" name="title" maxlength="180" placeholder="Ex. Contrat fournisseur 2026" required>
+                    <label for="documentCategory">Catégorie</label><input id="documentCategory" name="category" maxlength="60" placeholder="Ex. Contrat, facture, rapport">
                     <label for="documentFile">Fichier</label><input id="documentFile" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx" required>
                     <button type="submit">Ajouter le document</button>
                 </form>
@@ -850,12 +870,12 @@
                     </table>
                 </div>
             </section>
-            <section class="module assistant" aria-labelledby="assistantHeading">
-                <h2 id="assistantHeading">Assistant GMEP</h2>
+            <section id="assistantSection" class="module assistant" aria-labelledby="assistantHeading">
+                <h2 id="assistantHeading">Assistant GMEP GS</h2>
                 <p>Les réponses utilisent uniquement les indicateurs internes de votre société.</p>
                 <form id="assistantForm">
                     <label for="assistantMessage">Votre question</label>
-                    <input id="assistantMessage" name="message" maxlength="2000" required>
+                    <input id="assistantMessage" name="message" maxlength="2000" placeholder="Ex. Quel est le total des ventes de ce mois ?" required>
                     <button type="submit">Demander</button>
                 </form>
                 <p id="assistantResponse" role="status" aria-live="polite"></p>
@@ -865,61 +885,47 @@
                 <p>Les règles doivent provenir d’une source officielle locale. Leur vérification engage l’administrateur ou le directeur ; aucun taux légal n’est fourni par défaut.</p>
                 <form id="legalRulesForm">
                     <label for="ruleCountry">Code pays ISO</label>
-                    <input id="ruleCountry" name="country_code" pattern="[A-Za-z]{2}" maxlength="2" required>
+                    <input id="ruleCountry" name="country_code" pattern="[A-Za-z]{2}" maxlength="2" placeholder="Ex. CI" required>
                     <label for="ruleRegime">Régime fiscal</label>
-                    <input id="ruleRegime" name="tax_regime" maxlength="80" required>
+                    <input id="ruleRegime" name="tax_regime" maxlength="80" placeholder="Ex. Régime réel" required>
                     <label for="ruleStart">Valide à partir du</label>
                     <input id="ruleStart" name="effective_from" type="date" required>
                     <label for="ruleEnd">Valide jusqu’au (facultatif)</label>
                     <input id="ruleEnd" name="effective_to" type="date">
                     <label for="payrollRules">Règles de paie (JSON)</label>
-                    <textarea id="payrollRules" name="payroll_rules" rows="8" required aria-describedby="payrollRulesHelp"></textarea>
+                    <textarea id="payrollRules" name="payroll_rules" rows="8" placeholder='{"employee_contributions": [], "employer_contributions": [], "income_tax_brackets": [], "tax_free_allowance": "0"}' required aria-describedby="payrollRulesHelp"></textarea>
                     <p id="payrollRulesHelp">Clés requises : employee_contributions, employer_contributions, income_tax_brackets et tax_free_allowance. Les taux sont des fractions de 0 à 1.</p>
                     <label for="taxRules">Règles fiscales (JSON)</label>
-                    <textarea id="taxRules" name="tax_rules" rows="5" required aria-describedby="taxRulesHelp"></textarea>
+                    <textarea id="taxRules" name="tax_rules" rows="5" placeholder='{"TVA": {"method": "percentage", "rate": "0.18"}}' required aria-describedby="taxRulesHelp"></textarea>
                     <p id="taxRulesHelp">Objet indexé par code de taxe ; chaque entrée doit définir method="percentage" et un taux validé localement.</p>
                     <label for="ruleSource">Source officielle / référence</label>
-                    <input id="ruleSource" name="source_label" maxlength="180" required>
+                    <input id="ruleSource" name="source_label" maxlength="180" placeholder="Ex. Direction générale des impôts — barème 2026" required>
                     <label for="ruleSourceUrl">URL de la source (facultative)</label>
-                    <input id="ruleSourceUrl" name="source_url" type="url" maxlength="500">
+                    <input id="ruleSourceUrl" name="source_url" type="url" maxlength="500" placeholder="Ex. https://www.impots.gouv.ci/">
                     <button type="submit">Enregistrer comme brouillon</button>
                     <p id="legalRulesMessage" role="status" aria-live="polite"></p>
                 </form>
                 <h3>Versions configurées</h3>
                 <ul id="legalRulesList" aria-live="polite"></ul>
             </section>
-            <section class="module" aria-labelledby="securityHeading">
+            <section class="module security-settings" aria-labelledby="securityHeading">
                 <h2 id="securityHeading">Sécurité du compte</h2>
-                <p id="mfaStatus" role="status">Chargement de la sécurité…</p>
-                <button id="mfaSetupButton" type="button" hidden>Configurer une application d’authentification</button>
-                <div id="mfaSetupInstructions" hidden>
-                    <p>Ajoutez cette clé manuellement dans votre application (Google Authenticator, Microsoft Authenticator ou compatible), puis validez un code.</p>
-                    <code id="mfaSecret"></code>
-                    <form id="mfaConfirmForm">
-                        <label for="mfaConfirmOtp">Code à 6 chiffres</label>
-                        <input id="mfaConfirmOtp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
-                        <button type="submit">Activer la double authentification</button>
-                    </form>
-                </div>
-                <pre id="mfaRecoveryCodes" hidden></pre>
-                <form id="mfaDisableForm" hidden>
-                    <label for="mfaDisablePassword">Mot de passe actuel</label>
-                    <input id="mfaDisablePassword" name="password" type="password" autocomplete="current-password" required>
-                    <label for="mfaDisableOtp">Code de l’application ou code de secours</label>
-                    <input id="mfaDisableOtp" name="otp" maxlength="26" autocomplete="one-time-code" required>
-                    <button type="submit">Désactiver la double authentification</button>
-                </form>
-                <p id="mfaSettingsMessage" role="status" aria-live="polite"></p>
+                <p id="mfaStatus" class="security-status" role="status" aria-live="polite">La double authentification est désactivée pour cette application.</p>
             </section>
         </section>
     </main>
-    <script src="api.js" defer></script>
-    <script src="ui.js" defer></script>
+    <script src="api.js?v=csrf-bootstrap-3" defer></script>
+    <script src="ui.js?v=mfa-security-1" defer></script>
     <script src="api/dashboard/small-business-sectors.js" defer></script>
-    <script src="login.js" defer></script>
+    <script src="login.js?v=employee-password-confirm-2" defer></script>
     <script src="api/dashboard/dashboard.js" defer></script>
     <script src="api/dashboard/legal-rules.js" defer></script>
     <script src="api/dashboard/modules.js" defer></script>
     <script type="module" src="home-visuals.js"></script>
+
+    <footer class="gmep-footer">
+        <p>&copy; 2026 GMEP GS - Tous droits réservés</p>
+    </footer>
+
 </body>
 </html>

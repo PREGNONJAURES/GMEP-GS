@@ -71,6 +71,7 @@ class OrganizationMembership(models.Model):
     )
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SALES)
     is_active = models.BooleanField(default=True)
+    approved_modules = models.JSONField(default=list, blank=True)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -83,6 +84,44 @@ class OrganizationMembership(models.Model):
 
     def __str__(self):
         return f"{self.user} — {self.organization} ({self.role})"
+
+
+class ModuleAccessRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "En attente"
+        APPROVED = "approved", "Approuvée"
+        REJECTED = "rejected", "Refusée"
+
+    membership = models.ForeignKey(
+        OrganizationMembership, on_delete=models.CASCADE, related_name="module_requests"
+    )
+    module = models.CharField(max_length=32)
+    reason = models.CharField(max_length=500)
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.PENDING
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="decided_module_requests",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["membership", "module"],
+                condition=models.Q(status="pending"),
+                name="unique_pending_module_request",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.membership} — {self.module} ({self.status})"
 
 
 class UserProfile(models.Model):

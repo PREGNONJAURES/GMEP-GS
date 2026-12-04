@@ -82,6 +82,12 @@ async function readJsonResponse(response) {
     }
 
     if (!response.ok) {
+        if (isCsrfFailureData(data)) {
+            throw new APIError(
+                "La session de sécurité a été renouvelée. Actualisez la page et réessayez.",
+                response.status
+            );
+        }
         const detail = data && typeof data.detail === "string"
             ? data.detail
             : firstValidationMessage(data);
@@ -93,13 +99,33 @@ async function readJsonResponse(response) {
     return data;
 }
 
+function isCsrfFailureData(data) {
+    if (!data || typeof data !== "object") return false;
+    if (data.code === "csrf_failed") return true;
+    return typeof data.detail === "string"
+        && /^CSRF Failed:/i.test(data.detail.trim());
+}
+
 async function isCsrfFailure(response) {
     if (response.status !== 403) return false;
     try {
-        return (await response.clone().json()).code === "csrf_failed";
+        const data = await response.clone().json();
+        return isCsrfFailureData(data);
     } catch {
-        return false;
+        try {
+            return /^CSRF Failed:/im.test(await response.clone().text());
+        } catch {
+            return false;
+        }
     }
+}
+
+function readCsrfCookie() {
+    return document.cookie
+        .split(";")
+        .map((cookie) => cookie.trim())
+        .find((cookie) => cookie.startsWith("csrftoken="))
+        ?.slice("csrftoken=".length);
 }
 
 function firstValidationMessage(data) {
@@ -119,20 +145,38 @@ function firstValidationMessage(data) {
     return "";
 }
 
-async function initializeCsrfToken() {
-    const csrfCookie = document.cookie
-        .split(";")
-        .map((cookie) => cookie.trim())
-        .find((cookie) => cookie.startsWith("csrftoken="));
-    if (csrfCookie) {
-        csrfToken = csrfCookie.slice("csrftoken=".length);
-        if (csrfToken) return;
+async function initializeCsrfToken({ forceRefresh = false } = {}) {
+    const useCsrfCookie = () => {
+        const token = readCsrfCookie();
+        if (!token) return false;
+        csrfToken = token;
+        return true;
+    };
+    if (!forceRefresh && useCsrfCookie()) return;
+
+    if (!forceRefresh) {
+        const pageResponse = await fetch(window.location.pathname, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "text/html" },
+        });
+        if (pageResponse.ok && useCsrfCookie()) {
+            return;
+        }
     }
 
     const response = await fetch(`${API_BASE_URL}/api/auth/csrf/`, {
         credentials: "same-origin",
+        cache: "no-store",
         headers: { Accept: "application/json" },
     });
+    if (response.status === 404) {
+        throw new APIError(
+            "Le service CSRF est introuvable. Vérifiez le déploiement du serveur.",
+            response.status
+        );
+    }
+
     const data = await readJsonResponse(response);
     if (typeof data.csrfToken !== "string" || !data.csrfToken) {
         throw new Error("Impossible de sécuriser la session.");
@@ -151,6 +195,8 @@ async function apiRequest(path, options = {}) {
     if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
         if (!csrfToken) {
             await initializeCsrfToken();
+        } else {
+            csrfToken = readCsrfCookie() || csrfToken;
         }
         headers.set("X-CSRFToken", csrfToken);
     }
@@ -173,7 +219,7 @@ async function apiRequest(path, options = {}) {
         !["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)
         && await isCsrfFailure(response)
     ) {
-        await initializeCsrfToken();
+        await initializeCsrfToken({ forceRefresh: true });
         headers.set("X-CSRFToken", csrfToken);
         response = await sendRequest();
     }

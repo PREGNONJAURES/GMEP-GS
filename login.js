@@ -34,7 +34,6 @@ async function registerEmployee(formData) {
     if (values.password !== values.password_confirm) {
         throw new Error("Les mots de passe ne correspondent pas.");
     }
-    delete values.password_confirm;
     return apiRequest("/api/auth/register/employee/", {
         method: "POST",
         body: JSON.stringify(values),
@@ -201,6 +200,8 @@ function setupPasswordConfirmation(form) {
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("loginForm");
     const mfaForm = document.getElementById("mfaLoginForm");
+    const mfaEnrollmentForm = document.getElementById("mfaEnrollmentForm");
+    const startMfaEnrollmentButton = document.getElementById("startMfaEnrollment");
     const registrationForm = document.getElementById("registrationForm");
     const smallBusinessForm = document.getElementById("smallBusinessRegistrationForm");
     const employeeForm = document.getElementById("employeeRegistrationForm");
@@ -228,6 +229,41 @@ document.addEventListener("DOMContentLoaded", () => {
     const mfaDisableForm = document.getElementById("mfaDisableForm");
     const mfaRecoveryCodes = document.getElementById("mfaRecoveryCodes");
     const companyCodeButton = document.getElementById("rotateCompanyCode");
+    const moduleAccessForm = document.getElementById("moduleAccessForm");
+    const setMfaMessage = (message, state = "") => {
+        if (!mfaSettingsMessage) return;
+        mfaSettingsMessage.textContent = message;
+        if (state) mfaSettingsMessage.dataset.state = state;
+        else delete mfaSettingsMessage.dataset.state;
+    };
+
+    moduleAccessForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = document.getElementById("moduleAccessMessage");
+        const values = new FormData(moduleAccessForm);
+        const button = moduleAccessForm.querySelector("button[type='submit']");
+        if (message) message.textContent = "";
+        if (button) button.disabled = true;
+        try {
+            await apiRequest("/api/auth/module-access/", {
+                method: "POST",
+                body: JSON.stringify({
+                    module: values.get("module"),
+                    reason: values.get("reason"),
+                }),
+            });
+            moduleAccessForm.reset();
+            if (message) message.textContent =
+                "Votre demande a été envoyée au directeur pour validation.";
+            await loadModuleAccess(false);
+        } catch (error) {
+            if (message) message.textContent = error instanceof Error
+                ? error.message
+                : "Impossible d’envoyer la demande d’accès.";
+        } finally {
+            if (button) button.disabled = false;
+        }
+    });
 
     if (registrationButton) registrationButton.disabled = true;
     void loadRegistrationCountries().finally(() => {
@@ -235,18 +271,52 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     mfaSetupButton?.addEventListener("click", async () => {
-        if (mfaSettingsMessage) mfaSettingsMessage.textContent = "";
+        setMfaMessage("");
+        mfaSetupButton.disabled = true;
+        mfaSetupButton.setAttribute("aria-busy", "true");
         try {
             const setup = await apiRequest("/api/auth/mfa/setup/", { method: "POST" });
             if (mfaSecret) mfaSecret.textContent = setup.secret;
             mfaInstructions?.removeAttribute("hidden");
             mfaSetupButton.setAttribute("hidden", "");
+            setMfaMessage(
+                "Clé créée. Ajoutez-la dans votre application, puis saisissez le code à 6 chiffres.",
+                "success"
+            );
         } catch (error) {
-            if (mfaSettingsMessage) {
-                mfaSettingsMessage.textContent = error instanceof Error
+            setMfaMessage(
+                error instanceof Error
                     ? error.message
-                    : "Impossible de préparer la double authentification.";
+                    : "Impossible de préparer la double authentification.",
+                "error"
+            );
+        } finally {
+            mfaSetupButton.disabled = false;
+            mfaSetupButton.removeAttribute("aria-busy");
+        }
+    });
+
+    startMfaEnrollmentButton?.addEventListener("click", async () => {
+        const message = document.getElementById("mfaEnrollmentError");
+        const secret = document.getElementById("mfaEnrollmentSecret");
+        if (message) {
+            message.hidden = true;
+            message.textContent = "";
+        }
+        startMfaEnrollmentButton.disabled = true;
+        try {
+            const setup = await apiRequest("/api/auth/mfa/enroll/start/", {
+                method: "POST",
+            });
+            if (secret) {
+                secret.textContent =
+                    `Ajoutez cette clé à votre application d’authentification : ${setup.secret}`;
             }
+            document.getElementById("mfaEnrollmentOtp")?.focus();
+        } catch (error) {
+            displayValidationErrors(message, error);
+        } finally {
+            startMfaEnrollmentButton.disabled = false;
         }
     });
 
@@ -274,25 +344,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("mfaConfirmForm")?.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (mfaSettingsMessage) mfaSettingsMessage.textContent = "";
+        setMfaMessage("");
         const values = new FormData(event.currentTarget);
+        const confirmButton = event.currentTarget.querySelector("button[type='submit']");
+        if (confirmButton) {
+            confirmButton.disabled = true;
+            confirmButton.setAttribute("aria-busy", "true");
+        }
         try {
             const result = await apiRequest("/api/auth/mfa/confirm/", {
                 method: "POST",
                 body: JSON.stringify({ otp: values.get("otp") }),
             });
-            if (mfaSettingsMessage) mfaSettingsMessage.textContent = result.detail;
+            setMfaMessage(result.detail, "success");
             if (mfaRecoveryCodes && Array.isArray(result.recovery_codes)) {
                 mfaRecoveryCodes.textContent = result.recovery_codes.join("\n");
                 mfaRecoveryCodes.hidden = false;
             }
             mfaInstructions?.setAttribute("hidden", "");
             await refreshMfaStatus();
+            const profile = await apiRequest("/api/auth/me/");
+            showAuthenticatedDashboard(
+                profile.memberships?.[0]?.organization_name,
+                profile
+            );
         } catch (error) {
-            if (mfaSettingsMessage) {
-                mfaSettingsMessage.textContent = error instanceof Error
+            setMfaMessage(
+                error instanceof Error
                     ? error.message
-                    : "Impossible d’activer la double authentification.";
+                    : "Impossible d’activer la double authentification.",
+                "error"
+            );
+        } finally {
+            if (confirmButton) {
+                confirmButton.disabled = false;
+                confirmButton.removeAttribute("aria-busy");
             }
         }
     });
@@ -342,6 +428,42 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         } catch (error) {
             displayValidationErrors(mfaLoginError, error);
+        }
+    });
+
+    mfaEnrollmentForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const errorElement = document.getElementById("mfaEnrollmentError");
+        if (errorElement) {
+            errorElement.hidden = true;
+            errorElement.textContent = "";
+        }
+        const button = mfaEnrollmentForm.querySelector("button[type='submit']");
+        if (button) button.disabled = true;
+        try {
+            const result = await apiRequest("/api/auth/mfa/enroll/finish/", {
+                method: "POST",
+                body: JSON.stringify({
+                    otp: new FormData(mfaEnrollmentForm).get("otp"),
+                }),
+            });
+            const profile = result.user;
+            if (!profile || !Array.isArray(profile.memberships)) {
+                throw new Error("Le serveur n’a pas renvoyé le profil sécurisé.");
+            }
+            showAuthenticatedDashboard(
+                profile.memberships?.[0]?.organization_name,
+                profile
+            );
+            if (mfaRecoveryCodes && Array.isArray(result.recovery_codes)) {
+                mfaRecoveryCodes.textContent =
+                    `Codes de secours — conservez-les en lieu sûr :\n${result.recovery_codes.join("\n")}`;
+                mfaRecoveryCodes.hidden = false;
+            }
+        } catch (caught) {
+            displayValidationErrors(errorElement, caught);
+        } finally {
+            if (button) button.disabled = false;
         }
     });
 
@@ -449,6 +571,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 form.setAttribute("hidden", "");
                 mfaForm?.removeAttribute("hidden");
                 document.getElementById("loginOtp")?.focus();
+                return;
+            }
+            if (session.mfa_setup_required) {
+                form.setAttribute("hidden", "");
+                mfaEnrollmentForm?.removeAttribute("hidden");
+                startMfaEnrollmentButton?.click();
                 return;
             }
             const profile = session.user;
@@ -617,44 +745,81 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
     const isManager = ["admin", "director"].includes(membership?.role);
     const isOwner = membership?.role === "admin";
     const serviceDomain = profile.service_domain || "";
+    const availableModules = new Set([
+        ...(membership?.default_modules || []),
+        ...(membership?.approved_modules || []),
+    ]);
     document.getElementById("employeeDomainDisplay")?.replaceChildren(
         document.createTextNode(serviceDomain.replaceAll("_", " "))
     );
-    applyEmployeeModuleAccess(isManager, serviceDomain);
+    applyEmployeeModuleAccess(isManager, serviceDomain, availableModules);
     const teamManagement = document.getElementById("teamManagementSection");
     if (teamManagement) teamManagement.hidden = !isOwner;
+    void refreshMfaStatus();
     if (isOwner) {
         showCompanyEnrollmentCode(enrollmentCode);
         void loadTeamProgress();
     }
-    void refreshMfaStatus();
-    if (isManager) void loadLegalRuleSets();
+    void loadModuleAccess(isManager);
+    if (isManager || availableModules.has("legal_rules")) {
+        void loadLegalRuleSets();
+    }
     if (isManager) void loadDashboard();
-    void loadErpModules(membership?.role || "", serviceDomain);
+    void loadErpModules(membership?.role || "", [...availableModules]);
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function applyEmployeeModuleAccess(isManager, serviceDomain) {
+function applyEmployeeModuleAccess(isManager, serviceDomain, availableModules) {
     const dashboard = document.getElementById("dashboardSection");
     const employeeHome = document.getElementById("employeeDomainHome");
     const domainDisplay = document.getElementById("employeeDomainDisplay");
-    const domainLabels = {
-        accounting: "Comptabilité et finances",
-        human_resources: "Ressources humaines",
-        sales: "Commerce et ventes",
-        operations: "Opérations, stock et logistique",
-    };
     if (dashboard) dashboard.dataset.accountType = isManager ? "manager" : "employee";
     if (employeeHome) employeeHome.hidden = isManager;
     if (domainDisplay) domainDisplay.hidden = isManager;
-    const domainLabel = domainLabels[serviceDomain] || "Espace métier";
     const domainHeading = document.getElementById("employeeDomainHeading");
     const domainDescription = document.getElementById("employeeDomainDescription");
+    const domainLabel = {
+        accounting: "Comptabilité et finances",
+        human_resources: "Ressources humaines",
+        sales: "Clients et ventes",
+        operations: "Opérations, stocks et logistique",
+    }[serviceDomain] || "Votre domaine métier";
     if (domainHeading) domainHeading.textContent = domainLabel;
     if (domainDisplay) domainDisplay.textContent = domainLabel;
     if (domainDescription) {
         domainDescription.textContent =
-            `Vous avez accès aux modules de votre domaine : ${domainLabel}.`;
+            "Les modules disponibles correspondent à votre fonction et aux accès approuvés par le directeur.";
+    }
+    const moduleList = document.getElementById("employeeDomainModules");
+    if (moduleList) {
+        const moduleLabels = {
+            accounting: "Comptabilité",
+            payroll: "Paie",
+            tax: "Fiscalité",
+            purchases: "Achats et fournisseurs",
+            tenders: "Appels d’offres",
+            banking: "Banque",
+            documents: "Documents et échanges",
+            clients: "Gestion des clients",
+            sales: "Ventes",
+            products: "Gestion des stocks",
+            maintenance: "Maintenance",
+            production: "Production",
+            recruitment: "Ressources humaines et recrutement",
+            reporting: "Reporting",
+            legal_rules: "Barèmes légaux",
+        };
+        moduleList.replaceChildren();
+        for (const module of [...availableModules].sort()) {
+            const item = document.createElement("li");
+            item.textContent = moduleLabels[module] || module;
+            moduleList.append(item);
+        }
+        if (!moduleList.children.length) {
+            const empty = document.createElement("li");
+            empty.textContent = "Aucun module métier n’est encore attribué.";
+            moduleList.append(empty);
+        }
     }
 
     for (const selector of [
@@ -665,30 +830,38 @@ function applyEmployeeModuleAccess(isManager, serviceDomain) {
         if (element) element.hidden = !isManager;
     }
 
-    const accessByDomain = {
-        accounting: [
-            "accountingSection", "payrollSection", "taxSection", "purchasesSection",
-            "bankingSection", "documentsSection",
-        ],
-        human_resources: ["payrollSection", "recruitmentSection", "documentsSection"],
-        sales: ["dataExchangeSection", "documentsSection"],
-        operations: [
-            "purchasesSection", "tendersSection", "maintenanceSection",
-            "productionSection", "dataExchangeSection", "documentsSection",
-        ],
+    const sectionModules = {
+        accountingSection: "accounting",
+        payrollSection: "payroll",
+        taxSection: "tax",
+        purchasesSection: "purchases",
+        tendersSection: "tenders",
+        bankingSection: "banking",
+        documentsSection: "documents",
+        maintenanceSection: "maintenance",
+        legalRulesSection: "legal_rules",
+        productionSection: "production",
+        recruitmentSection: "recruitment",
+        reportingSection: "reporting",
+        assistantSection: "reporting",
     };
-    const allowed = new Set(accessByDomain[serviceDomain] || []);
     for (const section of document.querySelectorAll("#dashboardSection .module[id]")) {
-        if (section.id === "teamManagementSection" || section.id === "employeeDomainHome") continue;
-        section.hidden = !isManager && !allowed.has(section.id);
+        if ([
+            "teamManagementSection", "employeeDomainHome", "moduleAccessSection",
+        ].includes(section.id)) continue;
+        const module = sectionModules[section.id];
+        const dataExchangeAllowed = section.id === "dataExchangeSection"
+            && (availableModules.has("clients") || availableModules.has("products"));
+        section.hidden = !isManager
+            && !(dataExchangeAllowed || (module && availableModules.has(module)));
     }
     for (const link of document.querySelectorAll(".module-navigation a[href^='#']")) {
         const target = document.querySelector(link.getAttribute("href"));
         link.hidden = !isManager && (!target || target.hidden);
     }
     if (!isManager) {
-        const clientsAllowed = serviceDomain === "sales";
-        const productsAllowed = serviceDomain === "operations";
+        const clientsAllowed = availableModules.has("clients");
+        const productsAllowed = availableModules.has("products");
         for (const element of document.querySelectorAll(
             "#dataExchangeSection a[href*='/clients/'], #clientImportForm"
         )) {
@@ -747,21 +920,115 @@ async function loadTeamProgress() {
     }
 }
 
+async function loadModuleAccess(isManager) {
+    const form = document.getElementById("moduleAccessForm");
+    const select = document.getElementById("moduleAccessSelect");
+    const ownRequests = document.getElementById("moduleAccessRequests");
+    const pendingList = document.getElementById("moduleAccessPending");
+    const approvalPanel = document.getElementById("moduleAccessApprovalPanel");
+    const heading = document.getElementById("moduleAccessRequestsHeading");
+    const message = document.getElementById("moduleAccessMessage");
+    if (!select || !ownRequests || !pendingList) return;
+    if (form) form.hidden = isManager;
+    if (approvalPanel) approvalPanel.hidden = !isManager;
+    if (heading) heading.hidden = isManager;
+    try {
+        const data = await apiRequest("/api/auth/module-access/");
+        const available = new Set(data.available);
+        const pending = new Set(
+            (data.requests || [])
+                .filter((item) => item.status === "pending")
+                .map((item) => item.module)
+        );
+        select.replaceChildren(new Option("Choisir un module", ""));
+        for (const module of data.modules || []) {
+            if (available.has(module.key) || pending.has(module.key)) continue;
+            select.add(new Option(module.label, module.key));
+        }
+
+        ownRequests.replaceChildren();
+        if (!data.requests?.length) {
+            const empty = document.createElement("li");
+            empty.textContent = "Aucune demande envoyée.";
+            ownRequests.append(empty);
+        } else {
+            for (const item of data.requests) {
+                const row = document.createElement("li");
+                const status = {
+                    pending: "En attente du directeur",
+                    approved: "Accès approuvé",
+                    rejected: "Demande refusée",
+                }[item.status] || item.status;
+                row.textContent = `${item.module_label} — ${status}`;
+                ownRequests.append(row);
+            }
+        }
+
+        pendingList.replaceChildren();
+        if (!data.pending?.length) {
+            const empty = document.createElement("li");
+            empty.textContent = "Aucune demande à valider.";
+            pendingList.append(empty);
+        } else {
+            for (const item of data.pending) {
+                const row = document.createElement("li");
+                const detail = document.createElement("p");
+                detail.textContent =
+                    `${item.employee} (${item.email}) demande « ${item.module_label} » : ${item.reason}`;
+                row.append(detail);
+                for (const [decision, label] of [
+                    ["approve", "Approuver"],
+                    ["reject", "Refuser"],
+                ]) {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.textContent = label;
+                    button.addEventListener("click", async () => {
+                        button.disabled = true;
+                        if (message) message.textContent = "";
+                        try {
+                            await apiRequest(
+                                `/api/auth/module-access/${item.id}/decision/`,
+                                {
+                                    method: "POST",
+                                    body: JSON.stringify({ decision }),
+                                }
+                            );
+                            if (message) message.textContent =
+                                decision === "approve"
+                                    ? "Accès au module approuvé."
+                                    : "Demande refusée.";
+                            await loadModuleAccess(true);
+                        } catch (error) {
+                            if (message) message.textContent =
+                                error instanceof Error
+                                    ? error.message
+                                    : "Impossible de traiter la demande.";
+                            button.disabled = false;
+                        }
+                    });
+                    row.append(" ", button);
+                }
+                pendingList.append(row);
+            }
+        }
+    } catch (error) {
+        if (message) message.textContent = error instanceof Error
+            ? error.message
+            : "Impossible de charger les demandes d’accès.";
+    }
+}
+
 async function refreshMfaStatus() {
     const status = document.getElementById("mfaStatus");
     const setupButton = document.getElementById("mfaSetupButton");
     const disableForm = document.getElementById("mfaDisableForm");
-    if (!status) return;
-    try {
-        const result = await apiRequest("/api/auth/mfa/status/");
-        status.textContent = result.enabled
-            ? "La double authentification est activée pour ce compte."
-            : "La double authentification n’est pas activée.";
-        if (setupButton) setupButton.hidden = result.enabled;
-        if (disableForm) disableForm.hidden = !result.enabled;
-    } catch (error) {
-        status.textContent = error instanceof Error
-            ? error.message
-            : "Impossible de vérifier les paramètres de sécurité.";
+    if (status) {
+        status.textContent =
+            "La double authentification est désactivée pour cette application.";
+        status.dataset.state = "info";
     }
+    if (setupButton) setupButton.hidden = true;
+    if (disableForm) disableForm.hidden = true;
+    return true;
 }

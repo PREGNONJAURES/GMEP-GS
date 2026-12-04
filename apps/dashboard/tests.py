@@ -38,6 +38,7 @@ from .models import (
     TenderBid,
     TaxDeclaration,
     TwoFactorCredential,
+    UserProfile,
     MaintenanceWorkOrder,
     ProductionOrder,
     RecruitmentApplication,
@@ -55,11 +56,25 @@ from .legal_rules import calculate_payroll
 User = get_user_model()
 
 
+def _enable_mfa_for_user(user):
+    return TwoFactorCredential.objects.create(
+        user=user,
+        encrypted_secret=encrypt_totp_secret(generate_totp_secret()),
+        is_enabled=True,
+    )
+
+
 class AccountFlowTests(TestCase):
     def setUp(self):
         self.client = DjangoClient(enforce_csrf_checks=True)
         cache.clear()
         self.csrf_token = self._get_csrf_token()
+
+    def test_api_script_is_served_without_stale_browser_cache(self):
+        response = self.client.get("/api.js?v=csrf-bootstrap-2")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "no-store")
 
     def _get_csrf_token(self):
         response = self.client.get("/api/auth/csrf/")
@@ -157,7 +172,12 @@ class AccountFlowTests(TestCase):
         self.assertEqual(membership.role, OrganizationMembership.Role.ADMIN)
         self.assertEqual(membership.organization.name, "Société Exemple")
         self.assertTrue(self.client.session.get("_auth_user_id"))
-        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        profile_response = self.client.get("/api/auth/me/")
+        self.assertEqual(profile_response.status_code, 200, profile_response.content)
+        self.assertEqual(
+            profile_response.json()["memberships"][0]["approved_modules"],
+            [],
+        )
 
         self.client.logout()
         self.csrf_token = self._get_csrf_token()
@@ -174,6 +194,7 @@ class AccountFlowTests(TestCase):
         )
         self.assertTrue(self.client.session.get("_auth_user_id"))
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        self.assertFalse(TwoFactorCredential.objects.filter(user=user).exists())
 
     def test_small_business_registration_creates_admin_and_private_company_code(self):
         response = self._post(
@@ -245,6 +266,7 @@ class AccountFlowTests(TestCase):
         )
         self.assertEqual(owner_response.status_code, 201, owner_response.content)
         owner = User.objects.get(email="owner-team@example.com")
+        _enable_mfa_for_user(owner)
         owner_client = DjangoClient(enforce_csrf_checks=True)
         owner_client.force_login(owner)
         owner_csrf = owner_client.get("/api/auth/csrf/").json()["csrfToken"]
@@ -252,13 +274,15 @@ class AccountFlowTests(TestCase):
         company_code = owner_response.json()["enrollment_code"]
         payload = {
             "email": "employee@example.com",
-            "password": "Employee-Password-491!",
+            "password": "employee@example.com#1",
+            "password_confirm": "employee@example.com#1",
             "first_name": "Koffi",
             "last_name": "Konan",
             "address": "8 avenue du Port",
             "phone": "+22511111111",
             "job_title": "Comptable",
             "service_domain": "accounting",
+            "preferred_language": "en",
             "organization_name": "Entreprise Équipe",
             "company_code": "wrong-key",
         }
@@ -267,9 +291,16 @@ class AccountFlowTests(TestCase):
         self.assertFalse(User.objects.filter(email="employee@example.com").exists())
 
         payload["company_code"] = company_code
+        payload["password_confirm"] = "Different-Password-491!"
+        mismatch = self._post("/api/auth/register/employee/", payload)
+        self.assertEqual(mismatch.status_code, 400)
+        self.assertIn("password_confirm", mismatch.json())
+        self.assertFalse(User.objects.filter(email="employee@example.com").exists())
+        payload["password_confirm"] = payload["password"]
         response = self._post("/api/auth/register/employee/", payload)
         self.assertEqual(response.status_code, 201, response.content)
         user = User.objects.get(email="employee@example.com")
+        self.assertTrue(user.check_password(payload["password"]))
         self.assertFalse(user.is_active)
         membership = OrganizationMembership.objects.get(user=user)
         self.assertFalse(membership.is_active)
@@ -288,9 +319,20 @@ class AccountFlowTests(TestCase):
         self.assertTrue(membership.is_active)
         self.assertEqual(membership.role, OrganizationMembership.Role.ACCOUNTANT)
         self.assertEqual(user.profile.service_domain, "accounting")
+        self.assertEqual(user.profile.preferred_language, "en")
+        self.assertEqual(self.client.get("/api/accounting/accounts/").status_code, 200)
+        _enable_mfa_for_user(user)
         self.assertEqual(self.client.get("/api/clients/").status_code, 403)
         self.assertEqual(self.client.get("/api/accounting/accounts/").status_code, 200)
         self.assertEqual(self.client.get("/api/dashboard/kpis/").status_code, 403)
+        self.client.logout()
+        self.csrf_token = self._get_csrf_token()
+        employee_login = self._post(
+            "/api/auth/login/",
+            {"email": user.email, "password": payload["password"]},
+        )
+        self.assertEqual(employee_login.status_code, 200, employee_login.content)
+        self.assertEqual(employee_login.json()["user"]["email"], user.email)
 
         rotated_code = owner_client.post(
             "/api/auth/company-code/",
@@ -358,6 +400,7 @@ class AccountFlowTests(TestCase):
             user=user,
             role=OrganizationMembership.Role.ACCOUNTANT,
         )
+        _enable_mfa_for_user(user)
         self.client.force_login(user)
         denied = self.client.get("/api/accounting/accounts/")
         self.assertEqual(denied.status_code, 403)
@@ -367,6 +410,59 @@ class AccountFlowTests(TestCase):
         )
         self.assertEqual(allowed.status_code, 200, allowed.content)
 
+    def test_module_access_requires_director_approval(self):
+        organization = Organization.objects.create(name="Société des modules")
+        director = User.objects.create_user(
+            username="director@example.com",
+            email="director@example.com",
+            password="Secure-Password-491!",
+        )
+        employee = User.objects.create_user(
+            username="employee@example.com",
+            email="employee@example.com",
+            password="Secure-Password-491!",
+        )
+        OrganizationMembership.objects.create(
+            organization=organization,
+            user=director,
+            role=OrganizationMembership.Role.DIRECTOR,
+        )
+        membership = OrganizationMembership.objects.create(
+            organization=organization,
+            user=employee,
+            role=OrganizationMembership.Role.ACCOUNTANT,
+        )
+        UserProfile.objects.create(user=employee, service_domain="accounting")
+        _enable_mfa_for_user(director)
+        _enable_mfa_for_user(employee)
+
+        self.client.force_login(employee)
+        self.csrf_token = self._get_csrf_token()
+        request = self._post(
+            "/api/auth/module-access/",
+            {"module": "clients", "reason": "Je dois consulter les dossiers clients."},
+        )
+        self.assertEqual(request.status_code, 201, request.content)
+        self.assertEqual(
+            self.client.get("/api/clients/").status_code,
+            403,
+        )
+
+        director_client = DjangoClient(enforce_csrf_checks=True)
+        director_client.force_login(director)
+        director_csrf = director_client.get("/api/auth/csrf/").json()["csrfToken"]
+        approval = director_client.post(
+            f"/api/auth/module-access/{request.json()['id']}/decision/",
+            data=json.dumps({"decision": "approve"}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=director_csrf,
+        )
+        self.assertEqual(approval.status_code, 200, approval.content)
+
+        membership.refresh_from_db()
+        self.assertIn("clients", membership.approved_modules)
+        self.assertEqual(self.client.get("/api/clients/").status_code, 200)
+
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_password_reset_mail_link_sets_a_new_password(self):
         user = User.objects.create_user(
@@ -374,10 +470,20 @@ class AccountFlowTests(TestCase):
             email="owner@example.com",
             password="Original-Password-491!",
         )
+        secret = generate_totp_secret()
+        TwoFactorCredential.objects.create(
+            user=user,
+            encrypted_secret=encrypt_totp_secret(secret),
+            is_enabled=True,
+        )
         token_response = self.client.post(
             "/api/token/",
             data=json.dumps(
-                {"username": "owner@example.com", "password": "Original-Password-491!"}
+                {
+                    "username": "owner@example.com",
+                    "password": "Original-Password-491!",
+                    "otp": _totp(secret, int(time.time() // 30)),
+                }
             ),
             content_type="application/json",
         )
@@ -438,6 +544,7 @@ class AccountFlowTests(TestCase):
             code_client="B-1",
             raison_sociale="Client privé",
         )
+        _enable_mfa_for_user(user)
         self.client.force_login(user)
 
         response = self.client.get("/api/clients/")
@@ -463,6 +570,7 @@ class FinanceAndMFATests(TestCase):
             user=self.user,
             role=OrganizationMembership.Role.ADMIN,
         )
+        _enable_mfa_for_user(self.user)
         self.client.force_login(self.user)
         self.csrf_token = self.client.get("/api/auth/csrf/").json()["csrfToken"]
 
@@ -1168,12 +1276,12 @@ class FinanceAndMFATests(TestCase):
             ["400.00", "500.00"],
         )
 
-    def test_totp_is_required_for_session_login_and_replay_is_rejected(self):
+    def test_mfa_is_disabled_for_session_and_token_login(self):
         self.client.logout()
-        secret = generate_totp_secret()
+        self.user.two_factor.delete()
         TwoFactorCredential.objects.create(
             user=self.user,
-            encrypted_secret=encrypt_totp_secret(secret),
+            encrypted_secret=encrypt_totp_secret(generate_totp_secret()),
             is_enabled=True,
         )
         self.csrf_token = self.client.get("/api/auth/csrf/").json()["csrfToken"]
@@ -1181,37 +1289,28 @@ class FinanceAndMFATests(TestCase):
             "/api/auth/login/",
             {"email": self.user.email, "password": "Secure-Password-491!"},
         )
-        self.assertEqual(login_response.status_code, 202)
-        self.assertFalse(self.client.session.get("_auth_user_id"))
-        code = _totp(secret, int(time.time() // 30))
-        verification = self._post("/api/auth/mfa/verify/", {"otp": code})
-        self.assertEqual(verification.status_code, 200, verification.content)
+        self.assertEqual(login_response.status_code, 200, login_response.content)
         self.assertEqual(
-            verification.json()["user"]["memberships"][0]["role"],
+            login_response.json()["user"]["memberships"][0]["role"],
             "admin",
         )
-        self.csrf_token = self.client.get("/api/auth/csrf/").json()["csrfToken"]
-        replay = self._post("/api/auth/mfa/verify/", {"otp": code})
-        self.assertEqual(replay.status_code, 401)
-        next_code = _totp(secret, int(time.time() // 30) + 1)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+
         token_login = self.client.post(
             "/api/token/",
             data=json.dumps(
-                {"username": self.user.email, "password": "Secure-Password-491!", "otp": next_code}
+                {"username": self.user.email, "password": "Secure-Password-491!"}
             ),
             content_type="application/json",
         )
         self.assertEqual(token_login.status_code, 200, token_login.content)
-        token_replay = self.client.post(
-            "/api/token/",
-            data=json.dumps(
-                {"username": self.user.email, "password": "Secure-Password-491!", "otp": next_code}
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(token_replay.status_code, 401)
+        status_response = self.client.get("/api/auth/mfa/status/")
+        self.assertEqual(status_response.status_code, 200)
+        self.assertFalse(status_response.json()["enabled"])
+        self.assertFalse(status_response.json()["available"])
 
     def test_recovery_codes_are_one_time_and_stored_as_digests(self):
+        self.user.two_factor.delete()
         codes, digests = create_recovery_codes()
         credential = TwoFactorCredential.objects.create(
             user=self.user,
@@ -1223,17 +1322,14 @@ class FinanceAndMFATests(TestCase):
         self.assertTrue(verify_and_consume_recovery_code(credential, codes[0]))
         self.assertFalse(verify_and_consume_recovery_code(credential, codes[0]))
 
-    def test_two_factor_setup_encrypts_secret_and_issues_recovery_codes_once(self):
+    def test_two_factor_setup_is_unavailable(self):
+        self.user.two_factor.delete()
         setup = self._post("/api/auth/mfa/setup/", {})
-        self.assertEqual(setup.status_code, 200, setup.content)
-        secret = setup.json()["secret"]
-        response = self._post(
-            "/api/auth/mfa/confirm/",
-            {"otp": _totp(secret, int(time.time() // 30))},
-        )
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(len(response.json()["recovery_codes"]), 10)
-        credential = TwoFactorCredential.objects.get(user=self.user)
-        self.assertTrue(credential.is_enabled)
-        self.assertNotEqual(credential.encrypted_secret, secret)
-        self.assertEqual(len(credential.recovery_code_hashes), 10)
+        self.assertEqual(setup.status_code, 410, setup.content)
+        self.assertFalse(TwoFactorCredential.objects.filter(user=self.user).exists())
+
+    def test_authenticated_api_csrf_error_uses_json_rest_framework_format(self):
+        response = self._post("/api/auth/mfa/setup/", {}, csrf_token="stale-token")
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(response.json()["detail"].startswith("CSRF Failed:"))

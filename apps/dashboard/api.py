@@ -34,7 +34,6 @@ from django.contrib.auth.tokens import default_token_generator
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -55,6 +54,7 @@ from .models import (
     Organization,
     OrganizationDocument,
     OrganizationMembership,
+    ModuleAccessRequest,
     PayrollRun,
     Payslip,
     Produit,
@@ -85,6 +85,14 @@ from .security_services import (
     provisioning_uri,
     verify_and_consume_two_factor_code,
 )
+from .module_access import (
+    DOMAIN_MODULES,
+    MODULES,
+    active_membership,
+    available_modules,
+    module_for_path,
+)
+from .permissions import IsAuthenticated
 from .services import DashboardService
 
 User = get_user_model()
@@ -99,17 +107,15 @@ class _EmailDeliveryFailed(Exception):
 
 
 def _role_denied(request, allowed_roles):
-    memberships = OrganizationMembership.objects.filter(
-        user=request.user,
-        is_active=True,
+    membership = active_membership(request)
+    explicitly_approved = (
+        membership
+        and module_for_path(request.path) in (membership.approved_modules or [])
+        and request.method != "DELETE"
     )
-    organization_id = request.headers.get("X-Organization-ID")
-    membership = (
-        memberships.filter(organization_id=organization_id).first()
-        if organization_id
-        else memberships.order_by("joined_at").first()
-    )
-    if membership is None or membership.role not in allowed_roles:
+    if membership is None or (
+        membership.role not in allowed_roles and not explicitly_approved
+    ):
         return Response(
             {"detail": "Votre rôle ne permet pas l’accès à cette fonctionnalité."},
             status=status.HTTP_403_FORBIDDEN,
@@ -120,10 +126,18 @@ def _role_denied(request, allowed_roles):
 class MFAAwareTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         result = super().validate(attrs)
+        if not settings.MFA_ENABLED:
+            return result
         try:
             credential = self.user.two_factor
         except TwoFactorCredential.DoesNotExist:
-            return result
+            raise AuthenticationFailed(
+                "Activez la double authentification depuis la connexion web."
+            )
+        if not credential.is_enabled:
+            raise AuthenticationFailed(
+                "Activez la double authentification depuis la connexion web."
+            )
         if credential.is_enabled and not verify_and_consume_two_factor_code(
             credential, self.initial_data.get("otp")
         ):
@@ -415,6 +429,7 @@ def register_employee(request):
                 address=values["address"],
                 job_title=values["job_title"],
                 service_domain=values["service_domain"],
+                preferred_language=values["preferred_language"],
             )
             membership = OrganizationMembership.objects.create(
                 organization=organization,
@@ -606,6 +621,151 @@ def team_progress(request):
     return Response({"employees": results})
 
 
+def _serialize_module_request(access_request):
+    return {
+        "id": access_request.pk,
+        "module": access_request.module,
+        "module_label": MODULES[access_request.module],
+        "reason": access_request.reason,
+        "status": access_request.status,
+        "employee": (
+            f"{access_request.membership.user.first_name} "
+            f"{access_request.membership.user.last_name}"
+        ).strip(),
+        "email": access_request.membership.user.email,
+        "created_at": access_request.created_at.isoformat(),
+    }
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def module_access(request):
+    membership = active_membership(request)
+    if membership is None:
+        return Response(
+            {"detail": "Aucun accès actif à une société."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    is_manager = membership.role in {
+        OrganizationMembership.Role.ADMIN,
+        OrganizationMembership.Role.DIRECTOR,
+    }
+    if request.method == "POST":
+        module = request.data.get("module")
+        reason = request.data.get("reason")
+        if not isinstance(module, str) or module not in MODULES:
+            return Response({"module": ["Sélectionnez un module valide."]}, status=400)
+        if not isinstance(reason, str) or len(reason.strip()) < 10:
+            return Response(
+                {"reason": ["Expliquez votre besoin en au moins 10 caractères."]},
+                status=400,
+            )
+        if module in available_modules(membership):
+            return Response(
+                {"detail": "Votre fonction dispose déjà de ce module."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if ModuleAccessRequest.objects.filter(
+            membership=membership,
+            module=module,
+            status=ModuleAccessRequest.Status.PENDING,
+        ).exists():
+            return Response(
+                {"detail": "Une demande pour ce module est déjà en attente."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        access_request = ModuleAccessRequest.objects.create(
+            membership=membership,
+            module=module,
+            reason=reason.strip(),
+        )
+        return Response(
+            _serialize_module_request(access_request),
+            status=status.HTTP_201_CREATED,
+        )
+
+    requests = ModuleAccessRequest.objects.filter(
+        membership__organization=membership.organization,
+    ).select_related("membership__user")
+    if is_manager:
+        pending = requests.filter(status=ModuleAccessRequest.Status.PENDING)
+        mine = requests.filter(membership=membership)
+    else:
+        pending = ModuleAccessRequest.objects.none()
+        mine = requests.filter(membership=membership)
+    return Response({
+        "modules": [
+            {"key": key, "label": label}
+            for key, label in MODULES.items()
+        ],
+        "available": sorted(available_modules(membership)),
+        "requests": [_serialize_module_request(item) for item in mine],
+        "pending": [_serialize_module_request(item) for item in pending],
+        "can_decide": is_manager,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def decide_module_access(request, request_id):
+    manager = active_membership(request)
+    if manager is None or manager.role not in {
+        OrganizationMembership.Role.ADMIN,
+        OrganizationMembership.Role.DIRECTOR,
+    }:
+        return Response(
+            {"detail": "Seul le directeur ou l’administrateur peut valider les accès."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    decision = request.data.get("decision")
+    if decision not in {"approve", "reject"}:
+        return Response(
+            {"decision": ["Choisissez approve ou reject."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    with transaction.atomic():
+        access_request = ModuleAccessRequest.objects.select_for_update().filter(
+            pk=request_id,
+            membership__organization=manager.organization,
+            status=ModuleAccessRequest.Status.PENDING,
+        ).select_related("membership__user").first()
+        if access_request is None:
+            return Response(
+                {"detail": "Cette demande n’existe plus ou a déjà été traitée."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        access_request.status = (
+            ModuleAccessRequest.Status.APPROVED
+            if decision == "approve"
+            else ModuleAccessRequest.Status.REJECTED
+        )
+        access_request.decided_by = request.user
+        access_request.decided_at = timezone.now()
+        access_request.save(update_fields=["status", "decided_by", "decided_at"])
+        if decision == "approve":
+            membership = access_request.membership
+            approved = membership.approved_modules
+            if not isinstance(approved, list):
+                approved = []
+            if access_request.module not in approved:
+                membership.approved_modules = [*approved, access_request.module]
+                membership.save(update_fields=["approved_modules"])
+        ActivityLog.objects.create(
+            organization=manager.organization,
+            actor=request.user,
+            action=f"module_access_{decision}",
+            object_type="dashboard.ModuleAccessRequest",
+            object_id=str(access_request.pk),
+            summary=(
+                f"Accès au module « {MODULES[access_request.module]} » "
+                f"{'accordé' if decision == 'approve' else 'refusé'}"
+            ),
+            ip_address=_client_ip(request),
+        )
+    return Response(_serialize_module_request(access_request))
+
+
 @require_POST
 @csrf_protect
 def session_login(request):
@@ -633,6 +793,9 @@ def session_login(request):
     if not OrganizationMembership.objects.filter(user=user, is_active=True).exists():
         return JsonResponse({"detail": "Aucun accès actif à une société."}, status=403)
 
+    if not settings.MFA_ENABLED:
+        return _finish_session_login(request, user)
+
     try:
         credential = user.two_factor
     except TwoFactorCredential.DoesNotExist:
@@ -645,13 +808,27 @@ def session_login(request):
             {"mfa_required": True, "detail": "Saisissez le code de votre application d’authentification."},
             status=status.HTTP_202_ACCEPTED,
         )
-    return _finish_session_login(request, user)
+    request.session.cycle_key()
+    request.session["mfa_enroll_user_id"] = user.pk
+    request.session["mfa_enroll_at"] = int(timezone.now().timestamp())
+    request.session.set_expiry(600)
+    return JsonResponse(
+        {
+            "mfa_setup_required": True,
+            "detail": "Configurez la double authentification pour sécuriser votre compte.",
+        },
+        status=status.HTTP_202_ACCEPTED,
+    )
 
 
 def _finish_session_login(request, user):
     login(request, user)
     request.session.pop("mfa_pending_user_id", None)
     request.session.pop("mfa_pending_at", None)
+    request.session.pop("mfa_enroll_user_id", None)
+    request.session.pop("mfa_enroll_at", None)
+    request.session.pop("mfa_enroll_secret", None)
+    request.session.pop("mfa_enroll_secret_at", None)
     cache.delete(f"auth:login:{_client_ip(request)}")
     profile, _ = UserProfile.objects.get_or_create(user=user)
     for membership in OrganizationMembership.objects.filter(
@@ -667,6 +844,113 @@ def _finish_session_login(request, user):
             ip_address=_client_ip(request),
         )
     return JsonResponse({"user": ProfileSerializer(profile).data})
+
+
+def _pending_enrollment_user(request):
+    user_id = request.session.get("mfa_enroll_user_id")
+    started_at = request.session.get("mfa_enroll_at", 0)
+    if not user_id or time.time() - started_at > 600:
+        for key in (
+            "mfa_enroll_user_id",
+            "mfa_enroll_at",
+            "mfa_enroll_secret",
+            "mfa_enroll_secret_at",
+        ):
+            request.session.pop(key, None)
+        return None
+    user = User.objects.filter(pk=user_id, is_active=True).first()
+    if user is None or not OrganizationMembership.objects.filter(
+        user=user, is_active=True
+    ).exists():
+        return None
+    try:
+        if user.two_factor.is_enabled:
+            return None
+    except TwoFactorCredential.DoesNotExist:
+        pass
+    return user
+
+
+@require_POST
+@csrf_protect
+def start_mfa_enrollment(request):
+    if not settings.MFA_ENABLED:
+        return JsonResponse(
+            {"detail": "La double authentification est désactivée."},
+            status=status.HTTP_410_GONE,
+        )
+    user = _pending_enrollment_user(request)
+    if user is None:
+        return JsonResponse(
+            {"detail": "La configuration de sécurité a expiré. Reconnectez-vous."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    secret = generate_totp_secret()
+    request.session["mfa_enroll_secret"] = encrypt_totp_secret(secret)
+    request.session["mfa_enroll_secret_at"] = int(time.time())
+    response = JsonResponse({
+        "secret": secret,
+        "provisioning_uri": provisioning_uri(user, secret),
+        "expires_in": 600,
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_POST
+@csrf_protect
+def finish_mfa_enrollment(request):
+    if not settings.MFA_ENABLED:
+        return JsonResponse(
+            {"detail": "La double authentification est désactivée."},
+            status=status.HTTP_410_GONE,
+        )
+    if _is_rate_limited(request, "mfa-enroll"):
+        return JsonResponse(
+            {"detail": "Trop de codes incorrects. Réessayez plus tard."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    user = _pending_enrollment_user(request)
+    encrypted_secret = request.session.get("mfa_enroll_secret")
+    secret_started_at = request.session.get("mfa_enroll_secret_at", 0)
+    if (
+        user is None
+        or not isinstance(encrypted_secret, str)
+        or time.time() - secret_started_at > 600
+    ):
+        return JsonResponse(
+            {"detail": "La configuration a expiré. Reconnectez-vous et recommencez."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"detail": "Corps JSON invalide."}, status=400)
+    code = payload.get("otp") if isinstance(payload, dict) else None
+    secret = decrypt_totp_secret(encrypted_secret)
+    counter = matching_counter(secret, code)
+    if counter is None:
+        return JsonResponse({"otp": ["Code invalide ou expiré."]}, status=400)
+    recovery_codes, recovery_hashes = create_recovery_codes()
+    TwoFactorCredential.objects.update_or_create(
+        user=user,
+        defaults={
+            "encrypted_secret": encrypt_totp_secret(secret),
+            "is_enabled": True,
+            "last_verified_counter": counter,
+            "recovery_code_hashes": recovery_hashes,
+            "enabled_at": timezone.now(),
+        },
+    )
+    response = _finish_session_login(request, user)
+    body = json.loads(response.content)
+    body["recovery_codes"] = recovery_codes
+    response.content = json.dumps(body).encode("utf-8")
+    _audit_user_security_event(
+        request, "mfa_enable", "Activation obligatoire de l’authentification à deux facteurs"
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _audit_user_security_event(request, action, summary):
@@ -688,6 +972,11 @@ def _audit_user_security_event(request, action, summary):
 @require_POST
 @csrf_protect
 def session_mfa_verify(request):
+    if not settings.MFA_ENABLED:
+        return JsonResponse(
+            {"detail": "La double authentification est désactivée."},
+            status=status.HTTP_410_GONE,
+        )
     if _is_rate_limited(request, "mfa-login"):
         return JsonResponse(
             {"detail": "Trop de codes incorrects. Réessayez plus tard."},
@@ -724,6 +1013,8 @@ def session_mfa_verify(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def two_factor_status(request):
+    if not settings.MFA_ENABLED:
+        return Response({"enabled": False, "available": False})
     try:
         enabled = request.user.two_factor.is_enabled
     except TwoFactorCredential.DoesNotExist:
@@ -734,6 +1025,11 @@ def two_factor_status(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def two_factor_setup(request):
+    if not settings.MFA_ENABLED:
+        return Response(
+            {"detail": "La double authentification est désactivée."},
+            status=status.HTTP_410_GONE,
+        )
     if request.auth is not None:
         return Response(
             {"detail": "Configurez le second facteur depuis une session web sécurisée."},
@@ -760,6 +1056,11 @@ def two_factor_setup(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def two_factor_confirm(request):
+    if not settings.MFA_ENABLED:
+        return Response(
+            {"detail": "La double authentification est désactivée."},
+            status=status.HTTP_410_GONE,
+        )
     if request.auth is not None:
         return Response({"detail": "Utilisez une session web sécurisée."}, status=403)
     encrypted_secret = request.session.get("mfa_setup_secret")
@@ -801,6 +1102,11 @@ def two_factor_confirm(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def two_factor_disable(request):
+    if not settings.MFA_ENABLED:
+        return Response(
+            {"detail": "La double authentification est désactivée."},
+            status=status.HTTP_410_GONE,
+        )
     if request.auth is not None:
         return Response({"detail": "Utilisez une session web sécurisée."}, status=403)
     password = request.data.get("password")
