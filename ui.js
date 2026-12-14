@@ -1,4 +1,19 @@
 const englishText = {
+    "GMEP GS La nouvelle génération · conçue pour l’Afrique":
+        "GMEP GS The new generation · designed for Africa",
+    "L'avenir de la gestion d'entreprise en Afrique":
+        "The future of business management in Africa",
+    "Une plateforme intelligente pour piloter les finances, les ressources humaines, les stocks, la production et toute votre activité depuis un espace unique.":
+        "An intelligent platform to manage finances, human resources, inventory, production, and your entire business from one workspace.",
+    "Découvrir les modules": "Explore the modules",
+    "Demander une démonstration": "Request a demo",
+    "Un seul espace. Toute votre entreprise.":
+        "One workspace. Your entire business.",
+    "SYSTÈME OPÉRATIONNEL": "OPERATIONAL SYSTEM",
+    "FINANCE · GESTION · PERFORMANCE": "FINANCE · MANAGEMENT · PERFORMANCE",
+    "UNE INTELLIGENCE. TOUTES VOS OPÉRATIONS.":
+        "ONE INTELLIGENCE. ALL YOUR OPERATIONS.",
+    "Découvrir la plateforme": "Explore the platform",
     "VOTRE GESTION, ENFIN RÉUNIE": "YOUR BUSINESS, FINALLY CONNECTED",
     "Bienvenue sur": "Welcome to",
     "Un espace clair pour piloter votre entreprise, vos équipes et vos activités.":
@@ -301,6 +316,9 @@ function applyLanguage(language) {
     const root = document.documentElement;
     activeLanguage = language;
     root.lang = language;
+    document.title = language === "en"
+        ? "GMEP GS — The future of business management in Africa"
+        : "GMEP GS — L'avenir de la gestion d'entreprise en Afrique";
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
         translateTextNode(walker.currentNode);
