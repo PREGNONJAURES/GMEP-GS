@@ -18,7 +18,7 @@ Le reporting inclut une série mensuelle des revenus confirmés, des achats appr
 
 1. Créez un environnement virtuel et installez les dépendances : `python -m pip install -r requirements.txt`.
 2. Par défaut, Django utilise SQLite. Démarrez l’application avec `python backend\manage.py migrate`, puis `python backend\manage.py runserver`.
-3. Configurez PostgreSQL en exportant les variables `DJANGO_DB_ENGINE`, `DJANGO_DB_NAME`, `DJANGO_DB_USER`, `DJANGO_DB_PASSWORD`, `DJANGO_DB_HOST` et `DJANGO_DB_PORT`. Les valeurs de `.env.example` sont destinées au développement et ne sont pas chargées automatiquement par Django.
+3. Configurez PostgreSQL dans le fichier `.env` à la racine du projet (chargé automatiquement par `settings.py` ; les variables d'environnement déjà définies restent prioritaires) : `DJANGO_DB_ENGINE`, `DJANGO_DB_NAME`, `DJANGO_DB_USER`, `DJANGO_DB_PASSWORD`, `DJANGO_DB_HOST` et `DJANGO_DB_PORT`. Le script `scripts\setup_postgres.ps1` teste la connexion, applique les migrations et, avec `-ImportSqlite`, copie les données de `db.sqlite3` vers PostgreSQL.
 4. Pour démarrer une base PostgreSQL locale avec Docker Compose, copiez `.env.example` vers `.env`, changez les identifiants de développement, puis exécutez `docker compose up -d db`. Utilisez `DJANGO_DB_HOST=localhost` pour exécuter Django depuis Windows.
 5. Après configuration, lancez `python backend\manage.py migrate`, `python backend\manage.py check` et `python backend\manage.py test apps.dashboard`, puis démarrez le serveur.
 

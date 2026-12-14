@@ -76,6 +76,12 @@ class AccountFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Cache-Control"], "no-store")
 
+    def test_homepage_designer_image_is_served(self):
+        response = self.client.get("/images/Designer.png")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+
     def _get_csrf_token(self):
         response = self.client.get("/api/auth/csrf/")
         self.assertEqual(response.status_code, 200)

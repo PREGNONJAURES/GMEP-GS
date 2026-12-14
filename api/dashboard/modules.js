@@ -48,7 +48,7 @@ function showModuleError(error) {
         "accountingMessage", "payrollMessage", "taxMessage",
         "purchaseMessage", "maintenanceMessage",
         "productionMessage", "recruitmentMessage",         "reportingMessage", "procurementMessage", "documentMessage", "bankMessage",
-        "dataImportMessage",
+        "dataImportMessage", "clientsMessage",
     ]) {
         const element = document.getElementById(id);
         if (element && !element.textContent) element.textContent = message;
@@ -799,8 +799,17 @@ async function loadReportingModule(startDate, endDate) {
     }
 }
 
-async function loadErpModules(role = "", enabledModules = []) {
+let activeModuleRole = "";
+let activeEnabledModules = [];
+
+async function loadErpModules(
+    role = activeModuleRole,
+    enabledModules = activeEnabledModules
+) {
+    activeModuleRole = role;
+    activeEnabledModules = enabledModules;
     const loadersByModule = {
+        clients: loadClientsModule,
         accounting: loadAccountingModule,
         payroll: loadPayrollModule,
         tax: loadTaxModule,
@@ -824,7 +833,26 @@ async function loadErpModules(role = "", enabledModules = []) {
     if (failed) showModuleError(failed.reason);
 }
 
+async function loadClientsModule() {
+    const clients = await moduleList("/api/clients/");
+    document.getElementById("clientForm")?.removeAttribute("hidden");
+    document.getElementById("clientsList")?.removeAttribute("hidden");
+    moduleTextList(
+        "clientsList",
+        clients,
+        (client) => `${client.code_client} · ${client.raison_sociale}`
+    );
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+    registerModuleForm("clientForm", "clientsMessage", (values) => ({
+        code_client: values.get("code_client"),
+        raison_sociale: values.get("raison_sociale"),
+        telephone: values.get("telephone"),
+        email: values.get("email"),
+        adresse: values.get("adresse"),
+        notes: values.get("notes"),
+    }), "/api/clients/");
     registerModuleForm("accountForm", "accountingMessage", (values) => ({
         code: values.get("code"), name: values.get("name"),
         account_type: values.get("account_type"),

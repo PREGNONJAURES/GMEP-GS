@@ -3,7 +3,34 @@ from pathlib import Path
 from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").strip().lower() in {
+PROJECT_ROOT = BASE_DIR.parent.parent
+
+
+def _load_env_file(path):
+    """Charge un fichier .env simple (CLE=valeur) sans dépendance externe.
+
+    Les variables déjà définies dans l'environnement (PyCharm, PowerShell,
+    serveur) restent prioritaires.
+    """
+    if not path.is_file():
+        return
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[len("export "):].strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
+_load_env_file(PROJECT_ROOT / ".env")
+
+DEBUG =os.environ.get("DJANGO_DEBUG", "true").strip().lower() in {
     "1", "true", "yes", "on"
 }
 MFA_ENABLED = False
@@ -42,8 +69,12 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
 
-    "whitenoise.middleware.WhiteNoiseMiddleware",
     "config.security.SecurityHeadersMiddleware",
+    *(
+        ["whitenoise.middleware.WhiteNoiseMiddleware"]
+        if not DEBUG
+        else []
+    ),
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -88,7 +119,9 @@ else:
             "USER": os.environ.get("DJANGO_DB_USER", ""),
             "PASSWORD": os.environ.get("DJANGO_DB_PASSWORD", ""),
             "HOST": os.environ.get("DJANGO_DB_HOST", "localhost"),
-            "PORT": os.environ.get("DJANGO_DB_PORT", ""),
+            "PORT": os.environ.get("DJANGO_DB_PORT", "5432"),
+            "CONN_MAX_AGE": int(os.environ.get("DJANGO_DB_CONN_MAX_AGE", "60")),
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 

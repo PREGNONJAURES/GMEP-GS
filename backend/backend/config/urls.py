@@ -72,6 +72,11 @@ urlpatterns = [
     path("api/token/", RateLimitedTokenObtainPairView.as_view(), name="token-obtain-pair"),
     path("api/token/refresh/", RateLimitedTokenRefreshView.as_view(), name="token-refresh"),
     path("api/", include("apps.dashboard.urls")),
+    path(
+        "images/Designer.png",
+        frontend_asset,
+        {"asset_path": "images/Designer.png"},
+    ),
     path("api.js", frontend_asset, {"asset_path": "api.js"}),
     path("login.js", frontend_asset, {"asset_path": "login.js"}),
     path("ui.js", frontend_asset, {"asset_path": "ui.js"}),

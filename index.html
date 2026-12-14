@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#020c26">
     <title>GMEP GS — L'avenir de la gestion d'entreprise en Afrique</title>
-    <link rel="stylesheet" href="gs.css?v=mfa-security-1">
+    <link rel="stylesheet" href="gs.css?v=africa-erp-2">
     <script>
         try {
             const savedTheme = localStorage.getItem("gmep-theme");
-            if (savedTheme === "light" || savedTheme === "rose" || savedTheme === "dark") {
+            if (savedTheme === "light" || savedTheme === "dark") {
                 document.documentElement.dataset.theme = savedTheme;
             } else {
                 document.documentElement.dataset.theme = "dark";
@@ -77,8 +77,7 @@
                     <label class="visually-hidden" for="themeSelect">Thème de couleur</label>
                     <select id="themeSelect" class="theme-select" aria-label="Thème de couleur">
                         <option value="light">Clair</option>
-                        <option value="rose">Rose clair</option>
-                        <option value="dark">Sombre</option>
+                        <option value="dark" selected>Sombre</option>
                     </select>
                     <label class="visually-hidden" for="darkAccentColor">Couleur d’accent du thème sombre</label>
                     <input id="darkAccentColor" class="dark-accent-color" type="color" value="91a1ff" aria-label="Couleur d’accent du thème sombre" title="Choisir la couleur d’accent du thème sombre" hidden>
@@ -91,7 +90,7 @@
                 <div class="core-stage">
                     <div class="hero-copy">
                         <span class="hero-eyebrow"><i></i> GMEP GS La nouvelle génération · conçue pour l’Afrique</span>
-                        <h1 id="homeHeading">GMEP GS</h1>
+                        <h1 id="homeHeading">GMEP <span>GS</span></h1>
                         <p class="hero-subtitle">L'avenir de la gestion d'entreprise en Afrique</p>
                         <p class="hero-description">Une plateforme intelligente pour piloter les finances, les ressources humaines, les stocks, la production et toute votre activité depuis un espace unique.</p>
                         <div class="hero-actions">
@@ -106,7 +105,7 @@
                     <div class="core-grid" aria-hidden="true"></div>
                     <canvas id="coreCanvas" aria-hidden="true"></canvas>
                     <div class="core-chip-fallback" aria-hidden="true"><span>G</span></div>
-                    <div class="core-label"><span class="core-status"><i></i> SYSTÈME OPÉRATIONNEL</span><strong>GMEP GS <span>CORE</span></strong><small>INTELLIGENCE · FLUIDITÉ · PERFORMANCE</small></div>
+                    <div class="core-label"><span class="core-status"><i></i> SYSTÈME OPÉRATIONNEL</span><strong>GMEP GS</strong><small>FINANCE · GESTION · PERFORMANCE</small></div>
                     <span class="core-caption">UNE INTELLIGENCE. TOUTES VOS OPÉRATIONS.</span>
                 </div>
                 <a class="hero-scroll" href="#homeModules" aria-label="Découvrir la plateforme"><span></span></a>
@@ -606,6 +605,28 @@
                 <article class="module"><h2>Mes tâches actives</h2><p id="tasksCount">—</p></article>
                 <article class="module"><h2>Notifications non lues</h2><p id="notificationsCount">—</p></article>
             </div>
+            <section id="clientsSection" class="module" aria-labelledby="clientsHeading">
+                <h2 id="clientsHeading">Gestion des clients</h2>
+                <p>Enregistrez vos clients dans l’espace de votre société. Si le formulaire ne s’affiche pas, demandez l’accès au module Clients dans « Accès aux modules ».</p>
+                <form id="clientForm" hidden>
+                    <label for="clientCode">Code client</label>
+                    <input id="clientCode" name="code_client" maxlength="50" required>
+                    <label for="clientName">Raison sociale</label>
+                    <input id="clientName" name="raison_sociale" maxlength="255" required>
+                    <label for="clientTelephone">Téléphone (facultatif)</label>
+                    <input id="clientTelephone" name="telephone" type="tel" maxlength="50">
+                    <label for="clientEmail">E-mail (facultatif)</label>
+                    <input id="clientEmail" name="email" type="email">
+                    <label for="clientAddress">Adresse (facultatif)</label>
+                    <textarea id="clientAddress" name="adresse" rows="2"></textarea>
+                    <label for="clientNotes">Notes (facultatif)</label>
+                    <textarea id="clientNotes" name="notes" rows="2"></textarea>
+                    <button type="submit">Enregistrer le client</button>
+                </form>
+                <p id="clientsMessage" role="status" aria-live="polite"></p>
+                <h3>Clients enregistrés</h3>
+                <ul id="clientsList" aria-live="polite" hidden></ul>
+            </section>
             <div class="dashboard-details">
                 <article class="module">
                     <h2>Alertes de stock</h2>
@@ -915,12 +936,12 @@
         </section>
     </main>
     <script src="api.js?v=csrf-bootstrap-3" defer></script>
-    <script src="ui.js?v=mfa-security-1" defer></script>
+    <script src="ui.js?v=night-theme-1" defer></script>
     <script src="api/dashboard/small-business-sectors.js" defer></script>
     <script src="login.js?v=employee-password-confirm-2" defer></script>
     <script src="api/dashboard/dashboard.js" defer></script>
     <script src="api/dashboard/legal-rules.js" defer></script>
-    <script src="api/dashboard/modules.js" defer></script>
+    <script src="api/dashboard/modules.js?v=client-registration-1" defer></script>
     <script type="module" src="home-visuals.js"></script>
 
     <footer class="gmep-footer">

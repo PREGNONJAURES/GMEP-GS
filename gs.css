@@ -1,15 +1,16 @@
 :root {
-    color-scheme: light;
-    --primary: #536dfe;
-    --primary-strong: #4056e8;
-    --secondary: #202f52;
-    --background: #f3f6fc;
-    --text: #17213a;
-    --muted: #73809b;
-    --card: #ffffff;
-    --border: #e2e8f2;
-    --surface-soft: #f7f8fc;
-    --shadow: 0 18px 48px rgb(26 39 75 / 8%);
+    color-scheme: dark;
+    --primary: color-mix(in srgb, var(--user-accent-color, #91a1ff) 58%, #fff);
+    --primary-strong: var(--user-accent-color, #a7b3ff);
+    --accent-button-text: #11182a;
+    --secondary: #e8edff;
+    --background: #0b1020;
+    --text: #edf1ff;
+    --muted: #a0abc5;
+    --card: #151d32;
+    --border: #2a3550;
+    --surface-soft: #10182b;
+    --shadow: 0 18px 48px rgb(0 0 0 / 28%);
 }
 
 body {
@@ -51,20 +52,6 @@ body {
     --border: #2a3550;
     --surface-soft: #10182b;
     --shadow: 0 18px 48px rgb(0 0 0 / 28%);
-}
-
-[data-theme="rose"] {
-    color-scheme: light;
-    --primary: #c24170;
-    --primary-strong: #a82f5c;
-    --secondary: #59263b;
-    --background: #fff5f7;
-    --text: #35202a;
-    --muted: #765d68;
-    --card: #ffffff;
-    --border: #efd5df;
-    --surface-soft: #fff0f4;
-    --shadow: 0 18px 48px rgb(151 57 91 / 10%);
 }
 
 main {
@@ -3987,6 +3974,45 @@ main {
     }
 }
 
+.core-stage {
+    isolation: isolate;
+    border: 1px solid rgb(76 177 255 / 18%);
+    border-radius: clamp(20px, 3vw, 34px);
+    background-color: #030a18;
+    background-image:
+        linear-gradient(90deg, rgb(2 8 24 / 98%) 0%, rgb(2 8 24 / 92%) 37%, rgb(2 8 24 / 61%) 62%, rgb(2 8 24 / 25%) 100%),
+        linear-gradient(0deg, rgb(2 8 24 / 78%), transparent 34%, transparent 76%, rgb(2 8 24 / 28%)),
+        url("images/Designer.png");
+    background-position: center, center, right 47%;
+    background-repeat: no-repeat;
+    background-size: cover, cover, auto 112%;
+    box-shadow: inset 0 0 90px rgb(0 10 30 / 48%), 0 28px 80px rgb(0 8 24 / 30%);
+}
+
+.hero-copy h1 {
+    color: #f4fbff;
+    letter-spacing: -.055em;
+    text-shadow: 0 0 24px rgb(49 178 255 / 42%), 0 0 68px rgb(0 143 255 / 25%);
+}
+
+.hero-copy h1 span {
+    color: #81eaff;
+    text-shadow: 0 0 18px rgb(47 216 255 / 72%), 0 0 48px rgb(0 157 255 / 48%);
+}
+
+@media (max-width: 760px) {
+    .core-stage {
+        border-radius: 22px;
+        background-image:
+            linear-gradient(180deg, rgb(2 8 24 / 98%) 0%, rgb(2 8 24 / 91%) 35%, rgb(2 8 24 / 54%) 70%, rgb(2 8 24 / 68%) 100%),
+            linear-gradient(90deg, rgb(2 8 24 / 22%), transparent 50%, rgb(2 8 24 / 22%)),
+            url("images/Designer.png");
+        background-position: center, center, center 76%;
+        background-size: cover, cover, min(112vw, 520px) auto;
+        box-shadow: inset 0 0 55px rgb(0 10 30 / 42%), 0 20px 50px rgb(0 8 24 / 24%);
+    }
+}
+
 .auth-layout {
     grid-template-columns: minmax(0, 1.08fr) minmax(420px, .92fr);
     min-height: min(790px, calc(100svh - 126px));
@@ -4766,73 +4792,6 @@ main {
     }
 }
 
-[data-theme="rose"] body {
-    background:
-        radial-gradient(ellipse at 10% 0%, rgb(244 114 163 / 13%), transparent 34rem),
-        radial-gradient(ellipse at 100% 34%, rgb(215 126 164 / 10%), transparent 30rem),
-        var(--background);
-}
-
-[data-theme="rose"] .brand-mark {
-    background: linear-gradient(145deg, #ed8eaf, #bd4775);
-    box-shadow: 0 7px 16px rgb(194 65 112 / 24%);
-}
-
-[data-theme="rose"] .auth-visual {
-    background:
-        radial-gradient(ellipse at 85% 13%, rgb(246 143 178 / 40%), transparent 32%),
-        radial-gradient(ellipse at 8% 85%, rgb(199 72 122 / 28%), transparent 36%),
-        linear-gradient(145deg, #54253d, #74344f 57%, #8d4666);
-}
-
-[data-theme="rose"] .home-page {
-    --home-blue: #f27aa8;
-    --home-cyan: #ffb1cb;
-    --home-purple: #c17be1;
-    border-color: rgb(244 157 188 / 24%);
-    background:
-        radial-gradient(ellipse at 75% 14%, rgb(142 54 100 / 30%), transparent 42%),
-        radial-gradient(ellipse at 12% 35%, rgb(173 70 122 / 18%), transparent 34%),
-        linear-gradient(155deg, #241426 0%, #321a31 48%, #211426 100%);
-}
-
-[data-theme="rose"] .hero-copy h1 span,
-[data-theme="rose"] .solution-tags span,
-[data-theme="rose"] .toolbar-login:hover {
-    color: #ffb1cb;
-}
-
-[data-theme="rose"] .hero-copy h1 span {
-    text-shadow: 0 0 36px rgb(255 132 177 / 28%);
-}
-
-[data-theme="rose"] .module-float {
-    border-color: rgb(244 157 188 / 28%);
-}
-
-[data-theme="rose"] .module-float:hover {
-    border-color: rgb(255 177 203 / 72%);
-    box-shadow: 0 24px 48px rgb(0 0 0 / 35%), 0 0 32px rgb(255 132 177 / 22%), inset 0 1px rgb(255 255 255 / 10%);
-}
-
-[data-theme="rose"] .float-icon {
-    border-color: rgb(255 177 203 / 30%);
-    background: rgb(242 122 168 / 13%);
-    color: #ffb1cb;
-}
-
-[data-theme="rose"] .module-float small {
-    color: #d6a5bb;
-}
-
-[data-theme="rose"] .module-float > b {
-    color: #ff9fbe;
-}
-
-[data-theme="rose"] .toolbar-login span {
-    color: #ff9fbe;
-}
-
 #dashboardSection .security-settings {
     display: grid;
     gap: 14px;
@@ -5001,4 +4960,10 @@ main {
     font-size: .95rem;
     line-height: 1.8;
     user-select: all;
+}
+
+@media (max-width: 520px) {
+    .hero-copy h1 {
+        font-size: clamp(2.5rem, 11vw, 3.6rem);
+    }
 }

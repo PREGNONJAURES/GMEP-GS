@@ -9,6 +9,7 @@ from django.views.generic import TemplateView
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 FRONTEND_ASSETS = {
+    "images/Designer.png": PROJECT_ROOT / "images" / "Designer.png",
     "api.js": PROJECT_ROOT / "api.js",
     "login.js": PROJECT_ROOT / "login.js",
     "gs.css": PROJECT_ROOT / "gs.css",

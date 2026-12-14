@@ -353,9 +353,9 @@ function setDarkAccent(color) {
 }
 
 function setTheme(theme) {
-    const selectedTheme = ["light", "rose", "dark"].includes(theme)
+    const selectedTheme = ["light", "dark"].includes(theme)
         ? theme
-        : "light";
+        : "dark";
     document.documentElement.dataset.theme = selectedTheme;
     const themeSelect = document.getElementById("themeSelect");
     if (themeSelect) themeSelect.value = selectedTheme;
@@ -363,7 +363,6 @@ function setTheme(theme) {
     if (accentPicker) accentPicker.hidden = selectedTheme !== "dark";
     const themeColors = {
         light: "#f3f6fc",
-        rose: "#fff1f5",
         dark: "#070b16",
     };
     document.querySelector("meta[name='theme-color']")?.setAttribute(
