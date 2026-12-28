@@ -259,5 +259,91 @@ async function initializeOverviewChart() {
     }
 }
 
+function initializeModuleCards() {
+    const cards = document.querySelectorAll(".module-float-grid [data-float-card]");
+    if (!cards.length) return;
+
+    for (const card of cards) {
+        card.tabIndex = 0;
+        card.setAttribute("role", "link");
+
+        const activateCard = () => {
+            if (document.getElementById("dashboardSection") && !document.getElementById("dashboardSection").hidden) {
+                const sectionMap = {
+                    accounting: "accountingSection",
+                    finance: "accountingSection",
+                    "human-resources": "recruitmentSection",
+                    jobs: "recruitmentSection",
+                    clients: "clientsSection",
+                    suppliers: "purchasesSection",
+                    purchases: "purchasesSection",
+                    sales: "clientsSection",
+                    stock: "accountingSection",
+                    production: "productionSection",
+                    maintenance: "maintenanceSection",
+                    reporting: "reportingSection",
+                };
+                const target = document.getElementById(sectionMap[card.dataset.module] || "dashboardSection");
+                target?.scrollIntoView({ behavior: "smooth", block: "start" });
+                return;
+            }
+            window.location.hash = "#loginSection";
+        };
+
+        card.addEventListener("click", activateCard);
+        card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                activateCard();
+            }
+        });
+
+        if (window.matchMedia("(pointer: fine)").matches) {
+            card.addEventListener("pointermove", (event) => {
+                const bounds = card.getBoundingClientRect();
+                const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+                const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+                card.style.setProperty("--tilt-x", `${(-y * 7).toFixed(2)}deg`);
+                card.style.setProperty("--tilt-y", `${(x * 9).toFixed(2)}deg`);
+            });
+            card.addEventListener("pointerleave", () => {
+                card.style.setProperty("--tilt-x", "0deg");
+                card.style.setProperty("--tilt-y", "0deg");
+            });
+        }
+
+        const splineUrl = card.dataset.splineUrl?.trim();
+        if (!splineUrl) continue;
+
+        const loadSpline = () => {
+            if (card.querySelector(".module-spline-canvas")) return;
+            const scene = document.createElement("div");
+            scene.className = "module-spline-canvas";
+            const iframe = document.createElement("iframe");
+            iframe.title = `Illustration 3D Spline — ${card.querySelector("strong")?.textContent || "module"}`;
+            iframe.loading = "lazy";
+            iframe.allow = "fullscreen";
+            iframe.src = splineUrl;
+            scene.append(iframe);
+            card.append(scene);
+            iframe.addEventListener("load", () => {
+                scene.classList.add("is-loaded");
+            }, { once: true });
+        };
+
+        if ("IntersectionObserver" in window) {
+            const observer = new IntersectionObserver(([entry]) => {
+                if (!entry.isIntersecting) return;
+                loadSpline();
+                observer.disconnect();
+            }, { rootMargin: "120px" });
+            observer.observe(card);
+        } else {
+            loadSpline();
+        }
+    }
+}
+
 void initializeCore();
 void initializeOverviewChart();
+initializeModuleCards();

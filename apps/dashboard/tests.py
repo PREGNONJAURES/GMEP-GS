@@ -52,6 +52,7 @@ from .security_services import (
     verify_and_consume_recovery_code,
 )
 from .legal_rules import calculate_payroll
+from .module_access import available_modules
 
 User = get_user_model()
 
@@ -222,6 +223,10 @@ class AccountFlowTests(TestCase):
         self.assertEqual(membership.role, OrganizationMembership.Role.ADMIN)
         organization = membership.organization
         self.assertEqual(organization.address, "12 rue des Jardins, Abidjan")
+        self.assertEqual(
+            organization.organization_type,
+            Organization.OrganizationType.SMALL,
+        )
         self.assertEqual(organization.sector, Organization.Sector.COMMERCE)
         self.assertEqual(response.json()["organization"]["sector"], "commerce")
         self.assertNotEqual(
@@ -453,7 +458,6 @@ class AccountFlowTests(TestCase):
             self.client.get("/api/clients/").status_code,
             403,
         )
-
         director_client = DjangoClient(enforce_csrf_checks=True)
         director_client.force_login(director)
         director_csrf = director_client.get("/api/auth/csrf/").json()["csrfToken"]
@@ -468,6 +472,40 @@ class AccountFlowTests(TestCase):
         membership.refresh_from_db()
         self.assertIn("clients", membership.approved_modules)
         self.assertEqual(self.client.get("/api/clients/").status_code, 200)
+
+    def test_small_business_owner_modules_follow_its_sector(self):
+        user = User.objects.create_user(
+            username="small-owner@example.com",
+            email="small-owner@example.com",
+            password="Secure-Password-491!",
+        )
+        commerce = Organization.objects.create(
+            name="Commerce local",
+            organization_type=Organization.OrganizationType.SMALL,
+            sector=Organization.Sector.COMMERCE,
+        )
+        agriculture = Organization.objects.create(
+            name="Ferme locale",
+            organization_type=Organization.OrganizationType.SMALL,
+            sector=Organization.Sector.AGRICULTURE,
+        )
+        commerce_member = OrganizationMembership.objects.create(
+            organization=commerce,
+            user=user,
+            role=OrganizationMembership.Role.ADMIN,
+        )
+        agriculture_member = OrganizationMembership.objects.create(
+            organization=agriculture,
+            user=user,
+            role=OrganizationMembership.Role.ADMIN,
+        )
+
+        commerce_modules = available_modules(commerce_member)
+        agriculture_modules = available_modules(agriculture_member)
+        self.assertIn("sales", commerce_modules)
+        self.assertNotIn("production", commerce_modules)
+        self.assertIn("production", agriculture_modules)
+        self.assertNotIn("sales", agriculture_modules)
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_password_reset_mail_link_sets_a_new_password(self):

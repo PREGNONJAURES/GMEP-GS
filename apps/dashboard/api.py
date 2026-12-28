@@ -226,6 +226,7 @@ def register(request):
             )
             organization = Organization.objects.create(
                 name=values["organization_name"],
+                organization_type=Organization.OrganizationType.FULL,
                 legal_name=values.get("organization_legal_name", ""),
                 email=values.get("organization_email", ""),
                 phone=values.get("organization_phone", ""),
@@ -313,6 +314,7 @@ def register_small_business(request):
             )
             organization = Organization.objects.create(
                 name=values["organization_name"],
+                organization_type=Organization.OrganizationType.SMALL,
                 sector=values["sector"],
                 address=values["address"],
                 phone=values["phone"],
@@ -355,6 +357,7 @@ def register_small_business(request):
             "organization": {
                 "id": organization.pk,
                 "name": organization.name,
+                "organization_type": organization.organization_type,
                 "sector": organization.sector,
             },
             "enrollment_code": enrollment_code,

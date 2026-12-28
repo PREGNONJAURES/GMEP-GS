@@ -117,6 +117,9 @@ async function logout() {
     document.getElementById("moduleMenuToggle")?.setAttribute("hidden", "");
     document.getElementById("moduleNavigation")?.setAttribute("hidden", "");
     document.getElementById("moduleMenuToggle")?.setAttribute("aria-expanded", "false");
+    document.querySelectorAll("#moduleNavigation a[aria-current]").forEach((link) => {
+        link.removeAttribute("aria-current");
+    });
     document.getElementById("registerToggle")?.removeAttribute("hidden");
     document.getElementById("registerSection")?.setAttribute("hidden", "");
     document.getElementById("authRegisterPrompt")?.removeAttribute("hidden");
@@ -741,6 +744,7 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
     document.getElementById("securityHeading")?.closest("section")?.removeAttribute("hidden");
     const organizationDisplay = document.getElementById("organizationNameDisplay");
     if (organizationDisplay) organizationDisplay.textContent = organizationName;
+    decorateServicePages();
     const membership = profile.memberships?.[0];
     const isManager = ["admin", "director"].includes(membership?.role);
     const isOwner = membership?.role === "admin";
@@ -749,6 +753,7 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
         ...(membership?.default_modules || []),
         ...(membership?.approved_modules || []),
     ]);
+    applySectorWorkspace(membership, availableModules);
     document.getElementById("employeeDomainDisplay")?.replaceChildren(
         document.createTextNode(serviceDomain.replaceAll("_", " "))
     );
@@ -767,6 +772,210 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
     if (isManager) void loadDashboard();
     void loadErpModules(membership?.role || "", [...availableModules]);
     window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function decorateServicePages() {
+    const servicePages = {
+        clientsSection: ["CRM · RELATIONS CLIENTS", "#0d9f93"],
+        accountingSection: ["FINANCE · COMPTABILITÉ", "#6578ee"],
+        payrollSection: ["ÉQUIPE · PAIE", "#a06ee8"],
+        taxSection: ["CONFORMITÉ · FISCALITÉ", "#df9a3c"],
+        purchasesSection: ["OPÉRATIONS · ACHATS", "#d68142"],
+        maintenanceSection: ["OPÉRATIONS · MAINTENANCE", "#318aa8"],
+        productionSection: ["OPÉRATIONS · PRODUCTION", "#3a9b70"],
+        recruitmentSection: ["ÉQUIPE · RECRUTEMENT", "#c96d91"],
+        tendersSection: ["FOURNISSEURS · APPELS D’OFFRES", "#9270d1"],
+        bankingSection: ["FINANCE · TRÉSORERIE", "#3986c7"],
+        documentsSection: ["ESPACE DE TRAVAIL · DOCUMENTS", "#68849f"],
+        dataExchangeSection: ["ESPACE DE TRAVAIL · DONNÉES", "#5684ad"],
+        reportingSection: ["PILOTAGE · ANALYSE", "#248c91"],
+        assistantSection: ["PILOTAGE · ASSISTANT", "#6e71c9"],
+        legalRulesSection: ["CONFORMITÉ · RÈGLES LÉGALES", "#b78336"],
+    };
+
+    for (const [sectionId, [label, accent]] of Object.entries(servicePages)) {
+        const section = document.getElementById(sectionId);
+        const heading = section?.querySelector(":scope > h2");
+        if (!section || !heading) continue;
+        section.style.setProperty("--service-accent", accent);
+        if (section.querySelector(":scope > .service-page-kicker")) continue;
+        const kicker = document.createElement("span");
+        kicker.className = "service-page-kicker";
+        kicker.textContent = label;
+        heading.before(kicker);
+    }
+}
+
+function applySectorWorkspace(membership, availableModules) {
+    const dashboard = document.getElementById("dashboardSection");
+    if (!dashboard) return;
+    dashboard._workspaceMembership = membership;
+    dashboard._workspaceModules = availableModules;
+    if (!dashboard.dataset.languageListener) {
+        dashboard.dataset.languageListener = "true";
+        document.getElementById("languageSelect")?.addEventListener("change", () => {
+            applySectorWorkspace(dashboard._workspaceMembership, dashboard._workspaceModules);
+        });
+    }
+    const dashboardHeading = dashboard.querySelector(".page-heading h1");
+
+    const isSmall = membership?.organization_type === "small";
+    if (!isSmall) {
+        if (dashboardHeading) dashboardHeading.textContent = "Tableau de bord";
+        dashboard.dataset.workspace = "full";
+        dashboard.dataset.sector = "";
+        dashboard.style.removeProperty("--sector-accent");
+        document.getElementById("sectorWorkspaceBanner")?.remove();
+        for (const article of dashboard.querySelectorAll(".dashboard > article.module")) {
+            article.hidden = false;
+        }
+        return;
+    }
+
+    const sector = membership?.sector || "other";
+    const workspace = window.GMEP_SECTOR_WORKSPACES?.[sector]
+        || window.GMEP_SECTOR_WORKSPACES?.other;
+    if (!workspace) return;
+    let isEnglish = false;
+    try {
+        isEnglish = localStorage.getItem("gmep-language") === "en";
+    } catch {
+        isEnglish = document.documentElement.lang === "en";
+    }
+    const workspaceLabel = isEnglish ? (workspace.labelEn || workspace.label) : workspace.label;
+
+    if (dashboardHeading) dashboardHeading.textContent = `Pilotage · ${workspace.label}`;
+    dashboard.dataset.workspace = "small";
+    dashboard.dataset.sector = sector;
+    dashboard.style.setProperty("--sector-accent", workspace.accent);
+    document.getElementById("sectorWorkspaceBanner")?.remove();
+
+    const banner = document.createElement("section");
+    banner.id = "sectorWorkspaceBanner";
+    banner.className = "sector-workspace-banner";
+    banner.setAttribute("aria-label", `Espace petite entreprise ${workspace.label}`);
+    const processItems = workspace.process.map((step) =>
+        `<li><span aria-hidden="true">${workspace.process.indexOf(step) + 1}</span>${step}</li>`
+    ).join("");
+    const englishProcess = {
+        "Prospecter et enregistrer": "Prospect and register",
+        "Confirmer la commande": "Confirm the order",
+        "Livrer et encaisser": "Deliver and collect",
+        "Suivre les stocks": "Track inventory",
+        "Renseigner les journaux": "Prepare ledgers",
+        "Saisir les écritures": "Enter transactions",
+        "Rapprocher la banque": "Reconcile banking",
+        "Préparer les déclarations": "Prepare filings",
+        "Collecter les données financières": "Collect financial data",
+        "Analyser la trésorerie": "Analyze cash flow",
+        "Valider la paie": "Validate payroll",
+        "Produire le reporting": "Produce reports",
+        "Qualifier le besoin": "Qualify the need",
+        "Planifier la mission": "Plan the assignment",
+        "Exécuter et documenter": "Execute and document",
+        "Facturer et clôturer": "Invoice and close",
+        "Cadrer la mission": "Frame the assignment",
+        "Planifier les livrables": "Plan deliverables",
+        "Suivre les interventions": "Track interventions",
+        "Remettre le rapport": "Submit the report",
+        "Ouvrir la demande": "Open the request",
+        "Diagnostiquer": "Diagnose",
+        "Maintenir l’équipement": "Maintain the equipment",
+        "Clôturer l’intervention": "Close the intervention",
+        "Acquérir le client": "Acquire the customer",
+        "Activer le service": "Activate the service",
+        "Gérer les équipements": "Manage equipment",
+        "Planifier l’expédition": "Plan the shipment",
+        "Recevoir ou expédier": "Receive or ship",
+        "Contrôler les stocks": "Control inventory",
+        "Rapprocher les mouvements": "Reconcile movements",
+        "Planifier le trajet": "Plan the route",
+        "Affecter le véhicule": "Assign the vehicle",
+        "Exécuter la livraison": "Complete the delivery",
+        "Clôturer et facturer": "Close and invoice",
+        "Planifier la campagne": "Plan the season",
+        "Approvisionner": "Source supplies",
+        "Suivre la production": "Track production",
+        "Valoriser la récolte": "Sell the harvest",
+        "Planifier les lots": "Plan batches",
+        "Préparer les matières": "Prepare materials",
+        "Produire": "Produce",
+        "Contrôler et vendre": "Check and sell",
+        "Suivre les troupeaux": "Track the herd",
+        "Planifier l’alimentation": "Plan feeding",
+        "Suivre les intrants": "Track inputs",
+        "Chiffrer le chantier": "Estimate the project",
+        "Planifier les équipes": "Schedule teams",
+        "Préparer les composants": "Prepare components",
+        "Contrôler la qualité": "Check quality",
+        "Recevoir la demande": "Receive the request",
+        "Établir le devis": "Prepare the quote",
+        "Intervenir": "Perform intervention",
+        "Finaliser la facturation": "Finalize invoicing",
+        "Étudier le site": "Assess the site",
+        "Concevoir l’installation": "Design the system",
+        "Installer": "Install",
+        "Assurer la maintenance": "Provide maintenance",
+        "Référencer le bien": "List the property",
+        "Qualifier le prospect": "Qualify the prospect",
+        "Visiter": "Arrange a visit",
+        "Finaliser le dossier": "Finalize the file",
+        "Accueil du patient": "Patient reception",
+        "Créer le dossier": "Create the file",
+        "Suivre les soins": "Track care",
+        "Clôturer les documents": "Complete documents",
+        "Inscrire": "Enroll",
+        "Affecter les classes": "Assign classes",
+        "Suivre les apprenants": "Track learners",
+        "Préparer les paiements": "Prepare payments",
+        "Recevoir la commande": "Receive the order",
+        "Préparer les matières": "Prepare materials",
+        "Fabriquer": "Manufacture",
+        "Livrer": "Deliver",
+        "Cadrer l’événement": "Frame the event",
+        "Sélectionner les fournisseurs": "Select suppliers",
+        "Planifier": "Plan",
+        "Clôturer": "Close",
+        "Prendre rendez-vous": "Book an appointment",
+        "Accueillir": "Welcome",
+        "Réaliser la prestation": "Perform the service",
+        "Encaisser": "Collect payment",
+        "Configurer l’activité": "Configure the activity",
+        "Enregistrer les opérations": "Record operations",
+        "Suivre les indicateurs": "Track indicators",
+        "Analyser": "Analyze",
+    };
+    const translatedProcessItems = workspace.process.map((step) =>
+        isEnglish ? (englishProcess[step] || step) : step
+    );
+    const bannerProcessItems = translatedProcessItems.map((step) =>
+        `<li><span aria-hidden="true">${translatedProcessItems.indexOf(step) + 1}</span>${step}</li>`
+    ).join("");
+    banner.innerHTML =
+        `<div><span class="sector-workspace-kicker">${isEnglish ? "Small business" : "Petite entreprise"} · ${workspaceLabel}</span>` +
+        `<h2>${isEnglish ? "Dedicated workspace for" : "Espace dédié à"} ${workspaceLabel}</h2>` +
+        `<p>${isEnglish ? "Features, dashboard and processes configured for this sector." : "Fonctionnalités, tableau de bord et processus configurés pour ce secteur."}</p></div>` +
+        `<ol class="sector-workspace-process">${bannerProcessItems}</ol>`;
+
+    const pageHeading = dashboard.querySelector(":scope > .page-heading");
+    pageHeading?.after(banner);
+
+    const kpiModules = {
+        clientsCount: "clients",
+        productsCount: "products",
+        ordersCount: "sales",
+        employeesCount: "payroll",
+        revenusCount: "reporting",
+        lowStockCount: "products",
+        tasksCount: "documents",
+        notificationsCount: "documents",
+    };
+    for (const [elementId, module] of Object.entries(kpiModules)) {
+        const element = document.getElementById(elementId);
+        if (element?.closest("article")) {
+            element.closest("article").hidden = !availableModules.has(module);
+        }
+    }
 }
 
 function applyEmployeeModuleAccess(isManager, serviceDomain, availableModules) {
@@ -831,6 +1040,7 @@ function applyEmployeeModuleAccess(isManager, serviceDomain, availableModules) {
     }
 
     const sectionModules = {
+        clientsSection: "clients",
         accountingSection: "accounting",
         payrollSection: "payroll",
         taxSection: "tax",
@@ -852,12 +1062,11 @@ function applyEmployeeModuleAccess(isManager, serviceDomain, availableModules) {
         const module = sectionModules[section.id];
         const dataExchangeAllowed = section.id === "dataExchangeSection"
             && (availableModules.has("clients") || availableModules.has("products"));
-        section.hidden = !isManager
-            && !(dataExchangeAllowed || (module && availableModules.has(module)));
+        section.hidden = !(dataExchangeAllowed || (module && availableModules.has(module)));
     }
     for (const link of document.querySelectorAll(".module-navigation a[href^='#']")) {
         const target = document.querySelector(link.getAttribute("href"));
-        link.hidden = !isManager && (!target || target.hidden);
+        link.hidden = !target || target.hidden;
     }
     if (!isManager) {
         const clientsAllowed = availableModules.has("clients");

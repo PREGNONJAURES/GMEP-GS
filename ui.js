@@ -1,4 +1,31 @@
 const englishText = {
+    "MODULE GMEP GS": "GMEP GS MODULE",
+    "Comptabilité": "Accounting",
+    "Gestion d'emplois": "Job Management",
+    "Gestion des Clients": "Customer Management",
+    "Gestion des Fournisseurs": "Supplier Management",
+    "Achats": "Purchases",
+    "Ventes": "Sales",
+    "Gestions des Stocks": "Inventory Management",
+    "Production": "Production",
+    "Maintenance": "Maintenance",
+    "Reporting": "Reporting",
+    "Ressources Humaines": "Human Resources",
+    "Finance": "Finance",
+    "Votre secteur, votre façon de travailler": "Your sector, your way of working",
+    "Chaque petite entreprise bénéficie d’un environnement pensé pour ses activités, ses indicateurs et ses priorités.":
+        "Every small business gets an environment designed around its activities, metrics and priorities.",
+    "ESPACES SPÉCIALISÉS": "SPECIALIZED WORKSPACES",
+    "Tableau de bord": "Dashboard",
+    "Processus": "Processes",
+    "Choisissez votre secteur": "Choose your sector",
+    "Les secteurs sont classés par priorité indicative pour les besoins de gestion des petites entreprises.":
+        "Sectors are ranked by indicative priority based on small-business management needs.",
+    "Petite entreprise": "Small business",
+    "Espace dédié à": "Dedicated workspace for",
+    "Fonctionnalités, tableau de bord et processus configurés pour ce secteur.":
+        "Features, dashboard and processes configured for this sector.",
+    "Pilotage ·": "Management ·",
     "GMEP GS La nouvelle génération · conçue pour l’Afrique":
         "GMEP GS The new generation · designed for Africa",
     "L'avenir de la gestion d'entreprise en Afrique":
@@ -485,7 +512,13 @@ document.addEventListener("DOMContentLoaded", () => {
         menuToggle.setAttribute("aria-expanded", String(!isExpanded));
     });
     moduleNavigation?.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", closeModuleMenu);
+        link.addEventListener("click", () => {
+            moduleNavigation.querySelectorAll("a").forEach((item) => {
+                item.removeAttribute("aria-current");
+            });
+            link.setAttribute("aria-current", "page");
+            closeModuleMenu();
+        });
     });
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") closeModuleMenu();

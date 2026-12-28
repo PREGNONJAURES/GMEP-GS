@@ -822,10 +822,7 @@ async function loadErpModules(
         documents: loadDocumentModule,
         reporting: () => loadReportingModule(),
     };
-    const modules = ["admin", "director"].includes(role)
-        ? Object.keys(loadersByModule)
-        : enabledModules;
-    const loaders = [...new Set(modules)]
+    const loaders = [...new Set(enabledModules)]
         .map((module) => loadersByModule[module])
         .filter((loader) => typeof loader === "function");
     const results = await Promise.allSettled(loaders.map((load) => load()));

@@ -19,6 +19,32 @@ MODULES = {
     "legal_rules": "Barèmes légaux",
 }
 
+SMALL_BUSINESS_SECTOR_MODULES = {
+    "commerce": {"clients", "products", "sales", "accounting", "reporting"},
+    "accounting": {"accounting", "banking", "tax", "documents", "reporting"},
+    "finance": {"accounting", "banking", "payroll", "tax", "reporting"},
+    "services": {"clients", "documents", "accounting", "reporting"},
+    "consulting": {"clients", "documents", "accounting", "reporting"},
+    "it": {"clients", "maintenance", "purchases", "accounting"},
+    "telecommunications": {"clients", "products", "sales", "maintenance", "reporting"},
+    "logistics": {"products", "purchases", "clients", "maintenance", "reporting"},
+    "transport": {"clients", "sales", "maintenance", "payroll", "reporting"},
+    "agriculture": {"products", "purchases", "production", "maintenance", "accounting"},
+    "agrifood": {"production", "products", "purchases", "sales", "reporting"},
+    "livestock": {"products", "production", "purchases", "maintenance", "accounting"},
+    "construction": {"purchases", "maintenance", "payroll", "accounting"},
+    "light_industry": {"production", "products", "maintenance", "purchases", "reporting"},
+    "electricity": {"clients", "products", "purchases", "accounting"},
+    "solar_energy": {"clients", "products", "purchases", "maintenance", "reporting"},
+    "real_estate": {"clients", "documents", "accounting", "reporting"},
+    "health": {"clients", "products", "payroll", "documents", "accounting"},
+    "education": {"clients", "payroll", "documents", "accounting"},
+    "crafts": {"products", "production", "sales", "purchases", "accounting"},
+    "events": {"clients", "purchases", "products", "reporting"},
+    "beauty": {"clients", "products", "sales", "accounting"},
+    "other": {"reporting", "clients", "products", "accounting"},
+}
+
 DOMAIN_MODULES = {
     "accounting": {"accounting", "payroll", "tax", "purchases", "banking", "documents"},
     "human_resources": {"payroll", "recruitment", "documents"},
@@ -88,7 +114,12 @@ def default_modules_for(membership):
         OrganizationMembership.Role.ADMIN,
         OrganizationMembership.Role.DIRECTOR,
     }:
-        return set(MODULES)
+        defaults = set(MODULES)
+        if membership.organization.organization_type == "small":
+            defaults = SMALL_BUSINESS_SECTOR_MODULES.get(
+                membership.organization.sector, set()
+            )
+        return defaults
     try:
         domain = membership.user.profile.service_domain
     except UserProfile.DoesNotExist:
@@ -102,4 +133,10 @@ def available_modules(membership):
     granted = membership.approved_modules
     if not isinstance(granted, list):
         granted = []
-    return default_modules_for(membership) | (set(granted) & set(MODULES))
+    available = default_modules_for(membership) | (set(granted) & set(MODULES))
+    if membership.organization.organization_type == "small":
+        sector_modules = SMALL_BUSINESS_SECTOR_MODULES.get(
+            membership.organization.sector, set()
+        )
+        available &= sector_modules
+    return available

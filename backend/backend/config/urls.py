@@ -80,6 +80,7 @@ urlpatterns = [
     path("api.js", frontend_asset, {"asset_path": "api.js"}),
     path("login.js", frontend_asset, {"asset_path": "login.js"}),
     path("ui.js", frontend_asset, {"asset_path": "ui.js"}),
+    path("home-visuals.js", frontend_asset, {"asset_path": "home-visuals.js"}),
     path("password-reset.js", frontend_asset, {"asset_path": "password-reset.js"}),
     path("gs.css", frontend_asset, {"asset_path": "gs.css"}),
     path(

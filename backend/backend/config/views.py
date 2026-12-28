@@ -14,6 +14,7 @@ FRONTEND_ASSETS = {
     "login.js": PROJECT_ROOT / "login.js",
     "gs.css": PROJECT_ROOT / "gs.css",
     "ui.js": PROJECT_ROOT / "ui.js",
+    "home-visuals.js": PROJECT_ROOT / "home-visuals.js",
     "password-reset.js": PROJECT_ROOT / "password-reset.js",
     "api/dashboard/dashboard.js": PROJECT_ROOT / "api" / "dashboard" / "dashboard.js",
     "api/dashboard/legal-rules.js": PROJECT_ROOT / "api" / "dashboard" / "legal-rules.js",

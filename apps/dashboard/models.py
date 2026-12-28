@@ -6,6 +6,10 @@ import uuid
 
 
 class Organization(models.Model):
+    class OrganizationType(models.TextChoices):
+        FULL = "full", "Grande entreprise"
+        SMALL = "small", "Petite entreprise"
+
     class Sector(models.TextChoices):
         COMMERCE = "commerce", "Commerce"
         ACCOUNTING = "accounting", "Comptabilité"
@@ -32,6 +36,11 @@ class Organization(models.Model):
         OTHER = "other", "Autre"
 
     name = models.CharField(max_length=180)
+    organization_type = models.CharField(
+        max_length=10,
+        choices=OrganizationType.choices,
+        default=OrganizationType.FULL,
+    )
     sector = models.CharField(
         max_length=32, choices=Sector.choices, blank=True, default=""
     )

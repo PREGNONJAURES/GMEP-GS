@@ -63,7 +63,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
         fields = (
-            "id", "name", "sector", "legal_name", "email", "phone", "address",
+            "id", "name", "organization_type", "sector", "legal_name", "email", "phone", "address",
             "tax_id", "country_code", "tax_regime", "default_currency",
             "default_language", "created_at",
         )
@@ -448,6 +448,7 @@ class TaxDeclarationSerializer(serializers.ModelSerializer):
 class MembershipSerializer(serializers.ModelSerializer):
     organization_id = serializers.IntegerField(read_only=True)
     organization_name = serializers.CharField(source="organization.name", read_only=True)
+    organization_type = serializers.CharField(source="organization.organization_type", read_only=True)
     sector = serializers.CharField(source="organization.sector", read_only=True)
     country_code = serializers.CharField(source="organization.country_code", read_only=True)
     tax_regime = serializers.CharField(source="organization.tax_regime", read_only=True)
@@ -462,7 +463,7 @@ class MembershipSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrganizationMembership
         fields = (
-            "id", "organization_id", "organization_name", "sector", "country_code",
+            "id", "organization_id", "organization_name", "organization_type", "sector", "country_code",
             "tax_regime", "email",
             "first_name", "last_name", "role", "is_active", "joined_at",
             "default_modules", "approved_modules",
