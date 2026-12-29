@@ -35,11 +35,13 @@ DEBUG =os.environ.get("DJANGO_DEBUG", "true").strip().lower() in {
 }
 MFA_ENABLED = False
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
-if not SECRET_KEY:
-    if not DEBUG:
-        raise RuntimeError("DJANGO_SECRET_KEY doit être défini hors développement.")
-    SECRET_KEY = "development-only-change-before-deployment"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not DEBUG and len(SECRET_KEY) < 50:
+    raise RuntimeError(
+        "DJANGO_SECRET_KEY doit contenir au moins 50 caractères hors développement."
+    )
+if DEBUG and len(SECRET_KEY) < 50:
+    SECRET_KEY = "development-only-key-not-for-production-change-before-deployment-2026"
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -68,7 +70,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-
+    "django.middleware.security.SecurityMiddleware",
     "config.security.SecurityHeadersMiddleware",
     *(
         ["whitenoise.middleware.WhiteNoiseMiddleware"]
