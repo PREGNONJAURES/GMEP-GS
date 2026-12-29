@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import logging
 import secrets
 import smtplib
 import time
@@ -96,6 +97,7 @@ from .permissions import IsAuthenticated
 from .services import DashboardService
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 AUTH_LIMIT = 8
 AUTH_WINDOW_SECONDS = 15 * 60
 EMAIL_VERIFICATION_TTL = timedelta(minutes=15)
@@ -465,6 +467,7 @@ def register_employee(request):
                 {"detail": "Cette adresse e-mail est déjà associée à un compte."},
                 status=status.HTTP_409_CONFLICT,
             )
+        logger.exception("L’envoi du code de validation par e-mail a échoué.")
         return JsonResponse(
             {"detail": "L’e-mail de validation n’a pas pu être envoyé. Réessayez plus tard."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,

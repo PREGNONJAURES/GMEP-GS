@@ -204,10 +204,15 @@ SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
 SECURE_HSTS_PRELOAD = not DEBUG
 
-EMAIL_BACKEND = os.environ.get(
-    "DJANGO_EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend" if DEBUG
-    else "django.core.mail.backends.smtp.EmailBackend",
+EMAIL_API_KEY = os.environ.get("DJANGO_EMAIL_API_KEY", "").strip()
+EMAIL_BACKEND = (
+    "apps.dashboard.email_backend.ResendEmailBackend"
+    if EMAIL_API_KEY
+    else os.environ.get(
+        "DJANGO_EMAIL_BACKEND",
+        "django.core.mail.backends.console.EmailBackend" if DEBUG
+        else "django.core.mail.backends.smtp.EmailBackend",
+    )
 )
 DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "noreply@gmep-gs.local")
 PUBLIC_BASE_URL = os.environ.get("DJANGO_PUBLIC_BASE_URL", "").rstrip("/")

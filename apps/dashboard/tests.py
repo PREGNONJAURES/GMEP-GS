@@ -3,6 +3,7 @@ import re
 import tempfile
 import time
 from datetime import datetime, timedelta
+from unittest.mock import MagicMock, patch
 from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
@@ -52,9 +53,46 @@ from .security_services import (
     verify_and_consume_recovery_code,
 )
 from .legal_rules import calculate_payroll
+from .email_backend import ResendEmailBackend
 from .module_access import available_modules
 
 User = get_user_model()
+
+
+class ResendEmailBackendTests(TestCase):
+    @override_settings(
+        EMAIL_API_KEY="test-api-key",
+        DEFAULT_FROM_EMAIL="GMEP GS <noreply@example.com>",
+    )
+    def test_sends_plain_text_message_through_https_api(self):
+        response = MagicMock()
+        response.status = 200
+        response.__enter__.return_value = response
+        message = mail.EmailMessage(
+            "Validation de compte",
+            "Votre code est 123456.",
+            to=["employee@example.com"],
+        )
+
+        with patch(
+            "apps.dashboard.email_backend.urlopen",
+            return_value=response,
+        ) as send_request:
+            sent = ResendEmailBackend().send_messages([message])
+
+        self.assertEqual(sent, 1)
+        request = send_request.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.resend.com/emails")
+        self.assertEqual(request.headers["Authorization"], "Bearer test-api-key")
+        self.assertEqual(
+            json.loads(request.data),
+            {
+                "from": "GMEP GS <noreply@example.com>",
+                "to": ["employee@example.com"],
+                "subject": "Validation de compte",
+                "text": "Votre code est 123456.",
+            },
+        )
 
 
 def _enable_mfa_for_user(user):
