@@ -28,6 +28,11 @@ urlpatterns = [
         name="verify-employee-email",
     ),
     path(
+        "api/auth/resend-verification/",
+        account_api.resend_employee_verification,
+        name="resend-employee-verification",
+    ),
+    path(
         "api/auth/company-code/",
         account_api.rotate_company_code,
         name="rotate-company-code",

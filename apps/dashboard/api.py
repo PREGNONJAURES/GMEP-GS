@@ -16,6 +16,7 @@ from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.core.validators import EmailValidator
 from django.db import transaction
 from django.db.utils import IntegrityError
 from django.db.models import Count, F, Max, Q, Sum
@@ -461,7 +462,13 @@ def register_employee(request):
             )
             if sent != 1:
                 raise _EmailDeliveryFailed
-    except (IntegrityError, _EmailDeliveryFailed, OSError, smtplib.SMTPException) as error:
+    except (
+        IntegrityError,
+        _EmailDeliveryFailed,
+        OSError,
+        RuntimeError,
+        smtplib.SMTPException,
+    ) as error:
         if isinstance(error, IntegrityError):
             return JsonResponse(
                 {"detail": "Cette adresse e-mail est déjà associée à un compte."},
@@ -555,6 +562,100 @@ def verify_employee_email(request):
     login(request, user)
     profile, _ = UserProfile.objects.get_or_create(user=user)
     return JsonResponse({"user": ProfileSerializer(profile).data})
+
+
+@require_POST
+@csrf_protect
+def resend_employee_verification(request):
+    if _is_rate_limited(request, "employee-resend"):
+        return JsonResponse(
+            {"detail": "Trop de tentatives. Réessayez plus tard."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"detail": "Corps JSON invalide."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"detail": "Un objet JSON est attendu."}, status=400)
+
+    email = payload.get("email")
+    if not isinstance(email, str):
+        return JsonResponse({"email": ["Adresse e-mail invalide."]}, status=400)
+    email = email.strip().lower()
+    try:
+        EmailValidator()(email)
+    except ValidationError:
+        return JsonResponse({"email": ["Adresse e-mail invalide."]}, status=400)
+
+    generic_response = JsonResponse(
+        {
+            "detail": (
+                "Si cette adresse correspond à un compte employé en attente, "
+                "un nouveau code sera envoyé."
+            )
+        }
+    )
+    verification_id = EmailVerification.objects.filter(
+        user__email__iexact=email,
+        user__is_active=False,
+    ).values_list("pk", flat=True).first()
+    if verification_id is None:
+        return generic_response
+
+    try:
+        with transaction.atomic():
+            verification = (
+                EmailVerification.objects.select_for_update()
+                .select_related("user")
+                .filter(
+                    pk=verification_id,
+                    user__is_active=False,
+                )
+                .first()
+            )
+            if verification is None:
+                return generic_response
+
+            sent_at = timezone.now()
+            if verification.last_sent_at > sent_at - timedelta(seconds=60):
+                return generic_response
+
+            email_code = f"{secrets.randbelow(1_000_000):06d}"
+            verification.code_hash = make_password(email_code)
+            verification.expires_at = sent_at + EMAIL_VERIFICATION_TTL
+            verification.attempts = 0
+            verification.last_sent_at = sent_at
+            verification.save(
+                update_fields=[
+                    "code_hash",
+                    "expires_at",
+                    "attempts",
+                    "last_sent_at",
+                ]
+            )
+            sent = send_mail(
+                "Nouveau code de validation GMEP GS",
+                (
+                    f"Bonjour {verification.user.first_name},\n\n"
+                    f"Votre nouveau code de validation GMEP GS est : {email_code}\n"
+                    "Il expire dans 15 minutes. Seul le dernier code envoyé "
+                    "peut être utilisé."
+                ),
+                settings.DEFAULT_FROM_EMAIL,
+                [verification.user.email],
+                fail_silently=False,
+            )
+            if sent != 1:
+                raise _EmailDeliveryFailed
+    except (OSError, RuntimeError, smtplib.SMTPException, _EmailDeliveryFailed):
+        logger.exception("Le renvoi du code de validation par e-mail a échoué.")
+        return JsonResponse(
+            {"detail": "L’e-mail de validation n’a pas pu être envoyé. Réessayez plus tard."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    return generic_response
 
 
 @api_view(["POST"])

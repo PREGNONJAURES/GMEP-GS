@@ -1107,6 +1107,7 @@ class EmailVerification(models.Model):
     code_hash = models.CharField(max_length=128)
     expires_at = models.DateTimeField()
     attempts = models.PositiveSmallIntegerField(default=0)
+    last_sent_at = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
         return f"Validation e-mail de {self.user}"

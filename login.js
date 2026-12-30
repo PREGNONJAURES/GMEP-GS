@@ -47,6 +47,13 @@ async function verifyEmployeeEmail(formData) {
     });
 }
 
+async function resendEmployeeVerification(email) {
+    return apiRequest("/api/auth/resend-verification/", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+    });
+}
+
 function setRegistrationChoice(formId) {
     document.getElementById("registrationChoices")?.setAttribute("hidden", "");
     for (const id of [
@@ -711,6 +718,37 @@ document.addEventListener("DOMContentLoaded", () => {
             if (button) button.disabled = false;
         }
     });
+
+    document.getElementById("resendVerificationButton")?.addEventListener(
+        "click",
+        async (event) => {
+            const button = event.currentTarget;
+            const message = document.getElementById("employeeVerificationMessage");
+            const email = document.getElementById("verificationEmail")?.value.trim();
+            if (!email) {
+                if (message) message.textContent = "Saisissez votre adresse e-mail.";
+                document.getElementById("verificationEmail")?.focus();
+                return;
+            }
+            button.disabled = true;
+            if (message) message.textContent = "";
+            try {
+                const result = await resendEmployeeVerification(email);
+                if (message) message.textContent = result.detail;
+                document.getElementById("verificationCode")?.focus();
+            } catch (error) {
+                if (message) {
+                    message.textContent = error instanceof Error
+                        ? error.message
+                        : "L’e-mail de validation n’a pas pu être envoyé.";
+                }
+            } finally {
+                window.setTimeout(() => {
+                    button.disabled = false;
+                }, 1000);
+            }
+        }
+    );
 
     void apiRequest("/api/auth/me/")
         .then((profile) => {

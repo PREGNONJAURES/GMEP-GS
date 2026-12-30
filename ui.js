@@ -1,4 +1,9 @@
 const englishText = {
+    "Renvoyer l’e-mail de validation": "Resend verification email",
+    "Si cette adresse correspond à un compte employé en attente, un nouveau code sera envoyé.":
+        "If this email belongs to a pending employee account, a new code will be sent.",
+    "Nouveau code de validation GMEP GS": "New GMEP GS verification code",
+    "Saisissez votre adresse e-mail.": "Enter your email address.",
     "MODULE GMEP GS": "GMEP GS MODULE",
     "Comptabilité": "Accounting",
     "Gestion d'emplois": "Job Management",

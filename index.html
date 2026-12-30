@@ -452,6 +452,7 @@
                     <label for="verificationCode">Code de validation</label>
                     <input id="verificationCode" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
                     <button class="primary-button" type="submit">Valider mon compte</button>
+                    <button id="resendVerificationButton" class="text-button" type="button">Renvoyer l’e-mail de validation</button>
                     <p id="employeeVerificationMessage" role="status" aria-live="polite"></p>
                 </form>
                 <form id="registrationForm" class="auth-form registration-form" hidden>

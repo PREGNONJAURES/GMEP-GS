@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -93,6 +94,17 @@ class ResendEmailBackendTests(TestCase):
                 "text": "Votre code est 123456.",
             },
         )
+
+    @override_settings(EMAIL_API_KEY="")
+    def test_missing_provider_key_raises_a_delivery_error(self):
+        message = mail.EmailMessage(
+            "Validation de compte",
+            "Code",
+            to=["employee@example.com"],
+        )
+
+        with self.assertRaisesRegex(OSError, "DJANGO_EMAIL_API_KEY"):
+            ResendEmailBackend().send_messages([message])
 
 
 def _enable_mfa_for_user(user):
@@ -297,6 +309,114 @@ class AccountFlowTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("sector", response.json())
         self.assertFalse(User.objects.filter(email="small-sector@example.com").exists())
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_employee_verification_can_be_resent_and_replaces_the_old_code(self):
+        user = User.objects.create_user(
+            username="pending-employee@example.com",
+            email="pending-employee@example.com",
+            password="Secure-Password-491!",
+            first_name="Koffi",
+            is_active=False,
+        )
+        verification = EmailVerification.objects.create(
+            user=user,
+            code_hash=make_password("111111"),
+            expires_at=timezone.now() - timedelta(minutes=1),
+            attempts=3,
+            last_sent_at=timezone.now() - timedelta(minutes=2),
+        )
+
+        response = self._post(
+            "/api/auth/resend-verification/",
+            {"email": user.email},
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        verification.refresh_from_db()
+        self.assertGreater(verification.expires_at, timezone.now())
+        self.assertEqual(verification.attempts, 0)
+        new_code = re.search(r"\b\d{6}\b", mail.outbox[0].body).group(0)
+        self.assertNotEqual(new_code, "111111")
+        self.assertTrue(check_password(new_code, verification.code_hash))
+
+        second_response = self._post(
+            "/api/auth/resend-verification/",
+            {"email": user.email},
+        )
+        self.assertEqual(second_response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_failed_employee_verification_resend_keeps_previous_code(self):
+        user = User.objects.create_user(
+            username="pending-failure@example.com",
+            email="pending-failure@example.com",
+            password="Secure-Password-491!",
+            is_active=False,
+        )
+        verification = EmailVerification.objects.create(
+            user=user,
+            code_hash=make_password("123456"),
+            expires_at=timezone.now() + timedelta(minutes=5),
+            last_sent_at=timezone.now() - timedelta(minutes=2),
+        )
+        previous_hash = verification.code_hash
+
+        with patch(
+            "apps.dashboard.api.send_mail",
+            side_effect=OSError("Provider unavailable"),
+        ):
+            response = self._post(
+                "/api/auth/resend-verification/",
+                {"email": user.email},
+            )
+
+        self.assertEqual(response.status_code, 503)
+        verification.refresh_from_db()
+        self.assertEqual(verification.code_hash, previous_hash)
+
+    def test_employee_verification_resend_does_not_disclose_unknown_addresses(self):
+        response = self._post(
+            "/api/auth/resend-verification/",
+            {"email": "not-registered@example.com"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("not-registered@example.com", response.content.decode())
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_employee_registration_email_failure_is_json_and_rolls_back(self):
+        from django.contrib.auth.hashers import make_password
+
+        Organization.objects.create(
+            name="Entreprise e-mail",
+            enrollment_code_hash=make_password("company-key"),
+        )
+        payload = {
+            "email": "employee-mail-failure@example.com",
+            "password": "Secure-Password-491!",
+            "password_confirm": "Secure-Password-491!",
+            "first_name": "Awa",
+            "last_name": "Diallo",
+            "address": "Abidjan",
+            "phone": "+22500000000",
+            "job_title": "Comptable",
+            "service_domain": "accounting",
+            "preferred_language": "fr",
+            "organization_name": "Entreprise e-mail",
+            "company_code": "company-key",
+        }
+
+        with patch(
+            "apps.dashboard.api.send_mail",
+            side_effect=RuntimeError("Email backend misconfigured"),
+        ):
+            response = self._post("/api/auth/register/employee/", payload)
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["detail"], "L’e-mail de validation n’a pas pu être envoyé. Réessayez plus tard.")
+        self.assertFalse(User.objects.filter(email=payload["email"]).exists())
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_employee_registration_requires_company_key_and_email_code(self):

@@ -13,7 +13,7 @@ class ResendEmailBackend(BaseEmailBackend):
         sent_count = 0
         api_key = settings.EMAIL_API_KEY
         if not api_key:
-            raise RuntimeError("DJANGO_EMAIL_API_KEY n’est pas configurée.")
+            raise OSError("DJANGO_EMAIL_API_KEY n’est pas configurée.")
 
         for message in email_messages:
             if not message.recipients():
@@ -55,8 +55,22 @@ class ResendEmailBackend(BaseEmailBackend):
                             f"Resend a refusé l’e-mail (HTTP {response.status})."
                         )
             except HTTPError as error:
+                try:
+                    error_body = json.loads(error.read(2048).decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError, OSError):
+                    error_body = {}
+                provider_message = (
+                    error_body.get("message")
+                    if isinstance(error_body, dict)
+                    else None
+                )
+                detail = (
+                    f": {provider_message[:240]}"
+                    if isinstance(provider_message, str) and provider_message
+                    else ""
+                )
                 raise OSError(
-                    f"Resend a refusé l’e-mail (HTTP {error.code})."
+                    f"Resend a refusé l’e-mail (HTTP {error.code}){detail}."
                 ) from error
             sent_count += 1
 
