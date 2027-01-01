@@ -1,5 +1,11 @@
 const englishText = {
     "Renvoyer l’e-mail de validation": "Resend verification email",
+    "Solutions": "Solutions",
+    "Modules": "Modules",
+    "Secteurs": "Industries",
+    "Assistant IA": "AI assistant",
+    "Français": "French",
+    "Explorer GMEP GS": "Explore GMEP GS",
     "Si cette adresse correspond à un compte employé en attente, un nouveau code sera envoyé.":
         "If this email belongs to a pending employee account, a new code will be sent.",
     "Nouveau code de validation GMEP GS": "New GMEP GS verification code",
@@ -319,6 +325,8 @@ const englishText = {
 };
 
 const englishAttributes = {
+    "Navigation principale": "Main navigation",
+    "Explorer le catalogue GMEP GS": "Explore the GMEP GS catalog",
     "Recherche globale": "Global search",
     "Rechercher…": "Search…",
     "Langue": "Language",
@@ -541,6 +549,7 @@ document.addEventListener("DOMContentLoaded", () => {
         modules.hidden = true;
         login.hidden = false;
         document.body.classList.add("login-page-active");
+        document.body.classList.remove("dashboard-page-active");
         document.getElementById("toolbarLogin")?.setAttribute("hidden", "");
         const brand = document.querySelector(".app-toolbar .brand-lockup");
         if (brand) brand.href = "#homeSection";
@@ -561,6 +570,7 @@ document.addEventListener("DOMContentLoaded", () => {
         modules.hidden = true;
         home.hidden = false;
         document.body.classList.remove("login-page-active");
+        document.body.classList.remove("dashboard-page-active");
         document.getElementById("toolbarLogin")?.removeAttribute("hidden");
         const brand = document.querySelector(".app-toolbar .brand-lockup");
         if (brand) brand.href = "#homeSection";
@@ -578,6 +588,7 @@ document.addEventListener("DOMContentLoaded", () => {
         login.hidden = true;
         modules.hidden = false;
         document.body.classList.remove("login-page-active");
+        document.body.classList.remove("dashboard-page-active");
         document.getElementById("toolbarLogin")?.removeAttribute("hidden");
         const brand = document.querySelector(".app-toolbar .brand-lockup");
         if (brand) brand.href = "#homeSection";
@@ -608,6 +619,24 @@ document.addEventListener("DOMContentLoaded", () => {
         link.addEventListener("click", (event) => {
             event.preventDefault();
             showModulesPage(true);
+        });
+    });
+    document.querySelectorAll(
+        '.home-navigation a[href="#solutionHeading"], .home-navigation a[href="#assistantHomeHeading"]'
+    ).forEach((link) => {
+        link.addEventListener("click", (event) => {
+            event.preventDefault();
+            const home = document.getElementById("homeSection");
+            if (home?.hidden) showHomePage(false);
+            const target = document.querySelector(link.getAttribute("href"));
+            if (!target) return;
+            window.history.pushState({ page: "home" }, "", link.getAttribute("href"));
+            window.requestAnimationFrame(() => {
+                target.scrollIntoView({
+                    behavior: reduceMotion ? "auto" : "smooth",
+                    block: "start",
+                });
+            });
         });
     });
     const syncPageWithLocation = () => {

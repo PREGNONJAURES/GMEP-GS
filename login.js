@@ -115,6 +115,7 @@ async function logout() {
     document.getElementById("homeSection")?.removeAttribute("hidden");
     document.getElementById("toolbarLogin")?.removeAttribute("hidden");
     document.body.classList.remove("login-page-active");
+    document.body.classList.remove("dashboard-page-active");
     const brandLink = document.querySelector(".app-toolbar .brand-lockup");
     if (brandLink) brandLink.href = "#homeSection";
     window.history.replaceState({ page: "home" }, "", "#homeSection");
@@ -771,6 +772,7 @@ function showAuthenticatedDashboard(organizationName = "", profile = {}, enrollm
     document.getElementById("homeSection")?.setAttribute("hidden", "");
     document.getElementById("toolbarLogin")?.setAttribute("hidden", "");
     document.body.classList.remove("login-page-active");
+    document.body.classList.add("dashboard-page-active");
     const brandLink = document.querySelector(".app-toolbar .brand-lockup");
     if (brandLink) brandLink.href = "#dashboardSection";
     window.history.replaceState({ page: "dashboard" }, "", "#dashboardSection");
