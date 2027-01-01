@@ -315,7 +315,7 @@ const englishText = {
     "Aucun élément.": "No items.",
     "Aucun module métier n’est encore attribué.":
         "No work modules have been assigned yet.",
-    "© 2026 GMEP GS - Tous droits réservés": "© 2026 GMEP GS - All rights reserved",
+    "© 2027 GMEP GS - Tous droits réservés": "© 2027 GMEP GS - All rights reserved",
 };
 
 const englishAttributes = {
