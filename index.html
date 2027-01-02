@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="gs.css?v=home-nav-layout-2027-2">
+    <link rel="stylesheet" href="gs.css?v=home-nav-search-2027-3">
     <script>
         try {
             const savedTheme = localStorage.getItem("gmep-theme");
@@ -102,10 +102,13 @@
                         <span>Se connecter</span>
                     </a>
                 </div>
-                <a class="home-header-search" href="#modulesSection" aria-label="Explorer le catalogue GMEP GS">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-                    <span>Explorer GMEP GS</span>
-                </a>
+                <form id="homeSiteSearch" class="home-header-search" role="search">
+                    <label class="visually-hidden" for="homeSiteSearchInput">Rechercher sur GMEP GS</label>
+                    <button type="submit" aria-label="Rechercher">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+                    </button>
+                    <input id="homeSiteSearchInput" name="q" type="search" autocomplete="off" placeholder="Rechercher sur GMEP GS">
+                </form>
             </div>
         </header>
         <section id="homeSection" class="home-page" aria-labelledby="homeHeading">
@@ -192,6 +195,10 @@
                 <h1 id="modulesHeading">Les modules <span>GMEP GS</span></h1>
                 <p>Découvrez les outils réunis dans GMEP GS pour piloter vos activités, vos équipes et vos opérations au même endroit.</p>
             </header>
+            <div class="module-search-feedback" role="status" aria-live="polite" hidden>
+                <span id="moduleSearchFeedback"></span>
+                <button id="clearModuleSearch" type="button">Afficher tout</button>
+            </div>
             <section class="sector-showcase" aria-labelledby="sectorShowcaseHeading">
                 <div class="sector-showcase-heading">
                     <div>
@@ -908,7 +915,7 @@
         </section>
     </main>
     <script src="api.js?v=csrf-bootstrap-3" defer></script>
-    <script src="ui.js?v=home-navigation-2027-1" defer></script>
+    <script src="ui.js?v=home-search-2027-1" defer></script>
     <script src="api/dashboard/small-business-sectors.js" defer></script>
     <script src="login.js?v=home-navigation-2027-1" defer></script>
     <script src="api/dashboard/dashboard.js" defer></script>

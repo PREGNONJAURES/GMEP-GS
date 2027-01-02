@@ -6,6 +6,7 @@ const englishText = {
     "Assistant IA": "AI assistant",
     "Français": "French",
     "Explorer GMEP GS": "Explore GMEP GS",
+    "Afficher tout": "Show all",
     "Si cette adresse correspond à un compte employé en attente, un nouveau code sera envoyé.":
         "If this email belongs to a pending employee account, a new code will be sent.",
     "Nouveau code de validation GMEP GS": "New GMEP GS verification code",
@@ -327,6 +328,8 @@ const englishText = {
 const englishAttributes = {
     "Navigation principale": "Main navigation",
     "Explorer le catalogue GMEP GS": "Explore the GMEP GS catalog",
+    "Rechercher sur GMEP GS": "Search GMEP GS",
+    "Rechercher": "Search",
     "Recherche globale": "Global search",
     "Rechercher…": "Search…",
     "Langue": "Language",
@@ -597,6 +600,80 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     };
+    let currentCatalogQuery = "";
+    const filterModuleCatalog = (query) => {
+        currentCatalogQuery = query;
+        const normalizedQuery = query
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+        const matchesQuery = (element) => !normalizedQuery
+            || element.textContent
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .includes(normalizedQuery);
+        const sectorCards = [
+            ...document.querySelectorAll(".sector-catalog-card"),
+        ];
+        const moduleCards = [
+            ...document.querySelectorAll(".module-catalog-card"),
+        ];
+        let sectorMatches = 0;
+        let moduleMatches = 0;
+
+        for (const card of sectorCards) {
+            card.hidden = !matchesQuery(card);
+            if (!card.hidden) sectorMatches += 1;
+        }
+        for (const card of moduleCards) {
+            card.hidden = !matchesQuery(card);
+            if (!card.hidden) moduleMatches += 1;
+        }
+        document.querySelectorAll(".module-catalog-group").forEach((group) => {
+            group.hidden = !group.querySelector(".module-catalog-card:not([hidden])");
+        });
+
+        const sectorShowcase = document.querySelector(".sector-showcase");
+        if (sectorShowcase) sectorShowcase.hidden = sectorMatches === 0;
+        const moduleCatalog = document.querySelector(".module-catalog");
+        if (moduleCatalog) moduleCatalog.hidden = moduleMatches === 0;
+
+        const feedback = document.querySelector(".module-search-feedback");
+        const feedbackText = document.getElementById("moduleSearchFeedback");
+        const clearButton = document.getElementById("clearModuleSearch");
+        if (feedback && feedbackText && clearButton) {
+            const resultCount = sectorMatches + moduleMatches;
+            feedback.hidden = !normalizedQuery;
+            clearButton.hidden = !normalizedQuery;
+            feedbackText.textContent = !normalizedQuery
+                ? ""
+                : document.documentElement.lang === "en"
+                    ? `${resultCount} result${resultCount === 1 ? "" : "s"} for “${query}”.`
+                    : `${resultCount} résultat${resultCount === 1 ? "" : "s"} pour « ${query} ».`;
+        }
+    };
+
+    document.getElementById("homeSiteSearch")?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const searchInput = document.getElementById("homeSiteSearchInput");
+        const query = searchInput?.value.trim() || "";
+        showModulesPage(true);
+        window.requestAnimationFrame(() => {
+            filterModuleCatalog(query);
+            searchInput?.blur();
+        });
+    });
+
+    document.getElementById("clearModuleSearch")?.addEventListener("click", () => {
+        const searchInput = document.getElementById("homeSiteSearchInput");
+        if (searchInput) searchInput.value = "";
+        filterModuleCatalog("");
+        searchInput?.focus();
+    });
+    document.getElementById("languageSelect")?.addEventListener("change", () => {
+        if (currentCatalogQuery) filterModuleCatalog(currentCatalogQuery);
+    });
 
     document.querySelectorAll('a[href="#loginSection"]').forEach((link) => {
         link.addEventListener("click", (event) => {
@@ -619,6 +696,9 @@ document.addEventListener("DOMContentLoaded", () => {
         link.addEventListener("click", (event) => {
             event.preventDefault();
             showModulesPage(true);
+            const searchInput = document.getElementById("homeSiteSearchInput");
+            if (searchInput) searchInput.value = "";
+            filterModuleCatalog("");
         });
     });
     document.querySelectorAll(
